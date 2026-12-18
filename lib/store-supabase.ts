@@ -1,72 +1,69 @@
-// Supabase (Postgres) deposu. Sunucuda service role anahtarıyla PostgREST üzerinden çalışır;
-// ek bir SDK gerektirmez. Tablolar: supabase/migrations/0001_blank_state.sql
+// Supabase (Postgres) deposu. Tablolar dışarıya kapalıdır; sunucu yalnızca bs_* fonksiyonlarını
+// PostgREST RPC ile çağırır ve her çağrıda gizli anahtarını (BLANK_STATE_DB_SECRET) gönderir.
+// Bu yüzden service_role anahtarı gerekmez; herkese açık "publishable" anahtar yeterlidir.
+// Şema: supabase/migrations/0001_blank_state.sql
 import { newId } from "./spec";
 import { freshCanvas, type Store, type StoredUser } from "./store";
 import type { CanvasState } from "./types";
 
 type Fetch = typeof fetch;
-
 interface UserRow { id: string; email: string; name: string; password_hash: string; created_at: string }
 const toUser = (r: UserRow): StoredUser => ({ id: r.id, email: r.email, name: r.name, passwordHash: r.password_hash, createdAt: r.created_at });
 
 export class SupabaseStore implements Store {
-  constructor(private url: string, private key: string, private fetcher: Fetch = fetch) {
+  private url: string;
+  constructor(url: string, private apiKey: string, private secret: string, private fetcher: Fetch = fetch) {
     this.url = url.replace(/\/$/, "");
   }
 
-  private async req(path: string, init: RequestInit = {}) {
-    const res = await this.fetcher(`${this.url}/rest/v1/${path}`, {
-      ...init,
-      headers: {
-        apikey: this.key,
-        Authorization: `Bearer ${this.key}`,
-        "Content-Type": "application/json",
-        ...(init.headers ?? {}),
-      },
+  private async rpc<T>(fn: string, args: Record<string, unknown>): Promise<T> {
+    const headers: Record<string, string> = { apikey: this.apiKey, "Content-Type": "application/json" };
+    if (this.apiKey.startsWith("eyJ")) headers.Authorization = `Bearer ${this.apiKey}`; // eski JWT tipi anon anahtar
+    const res = await this.fetcher(`${this.url}/rest/v1/rpc/${fn}`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ p_secret: this.secret, ...args }),
       cache: "no-store",
     });
+    const text = await res.text();
     if (!res.ok) {
-      const body = await res.text().catch(() => "");
-      const err = new Error(`Supabase ${res.status}: ${body.slice(0, 300)}`) as Error & { status?: number };
+      const err = new Error(`Supabase ${fn} ${res.status}: ${text.slice(0, 300)}`) as Error & { status?: number; code?: string };
       err.status = res.status;
+      try { err.code = JSON.parse(text).code; } catch { /* düz metin */ }
       throw err;
     }
-    const text = await res.text(); // return=minimal yanıtları boş gövdeyle gelir
-    return text ? JSON.parse(text) : null;
+    return (text ? JSON.parse(text) : null) as T;
   }
 
   async findUserByEmail(email: string) {
-    const rows = (await this.req(`users?email=eq.${encodeURIComponent(email.trim().toLowerCase())}&select=*`)) as UserRow[];
-    return rows[0] ? toUser(rows[0]) : null;
+    const rows = await this.rpc<UserRow[]>("bs_user_by_email", { p_email: email });
+    return rows?.[0] ? toUser(rows[0]) : null;
   }
 
   async findUserById(id: string) {
-    const rows = (await this.req(`users?id=eq.${encodeURIComponent(id)}&select=*`)) as UserRow[];
-    return rows[0] ? toUser(rows[0]) : null;
+    const rows = await this.rpc<UserRow[]>("bs_user_by_id", { p_id: id });
+    return rows?.[0] ? toUser(rows[0]) : null;
   }
 
   async createUser(u: Omit<StoredUser, "id" | "createdAt">) {
-    const row = { id: newId("u"), email: u.email.trim().toLowerCase(), name: u.name, password_hash: u.passwordHash };
     try {
-      const rows = (await this.req("users", { method: "POST", headers: { Prefer: "return=representation" }, body: JSON.stringify(row) })) as UserRow[];
+      const rows = await this.rpc<UserRow[]>("bs_create_user", {
+        p_id: newId("u"), p_email: u.email, p_name: u.name, p_password_hash: u.passwordHash,
+      });
       return toUser(rows[0]);
     } catch (e) {
-      if ((e as { status?: number }).status === 409) throw new Error("EMAIL_TAKEN"); // email unique ihlali
+      const err = e as { status?: number; code?: string };
+      if (err.status === 409 || err.code === "23505") throw new Error("EMAIL_TAKEN"); // e-posta zaten var
       throw e;
     }
   }
 
   async getCanvas(userId: string): Promise<CanvasState> {
-    const rows = (await this.req(`canvases?user_id=eq.${encodeURIComponent(userId)}&select=state`)) as { state: CanvasState }[];
-    return rows[0]?.state ?? freshCanvas(userId);
+    const state = await this.rpc<CanvasState | null>("bs_get_canvas", { p_user_id: userId });
+    return state ?? freshCanvas(userId);
   }
 
   async saveCanvas(state: CanvasState) {
-    const updatedAt = new Date().toISOString();
-    await this.req("canvases?on_conflict=user_id", {
-      method: "POST",
-      headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
-      body: JSON.stringify({ user_id: state.userId, state: { ...state, updatedAt }, updated_at: updatedAt }),
-    });
+    await this.rpc<null>("bs_save_canvas", { p_user_id: state.userId, p_state: { ...state, updatedAt: new Date().toISOString() } });
   }
 }

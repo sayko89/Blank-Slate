@@ -53,6 +53,7 @@ jobs:
           python e2e/senaryo2.py
           python e2e/senaryo3.py
           python e2e/senaryo4.py
+          python e2e/senaryo5.py
 
       - name: Özet
         if: always()
@@ -60,7 +61,7 @@ jobs:
           {
             echo "## Blank State test sonuçları"
             echo ""
-            echo "- Birim testleri, üretim derlemesi ve 4 uçtan uca senaryo çalıştırıldı."
+            echo "- Birim testleri, üretim derlemesi ve 5 uçtan uca senaryo çalıştırıldı."
             echo "- Ekran görüntüleri bu çalıştırmanın **Artifacts** bölümünde: \`ekran-goruntuleri\`."
             echo "- Uygulamayı tarayıcıda denemek için: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/"
           } >> "$GITHUB_STEP_SUMMARY"

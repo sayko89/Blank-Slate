@@ -14,7 +14,7 @@ Proje, *AI forward deployed engineer* (FDE) ödevi kapsamında yapıldı. İnsan
 Arayüz bir resim atölyesi gibi kurulu:
 
 - **Tuval:** Şövaleye oturmuş tuval, kullanıcının sayfası.
-- **Raf:** Şövalenin rafındaki boya tüpleri bileşenleri temsil ediyor (Başlık, Metin, Liste, Tablo, Form, Özet, Grafik, Not). Tıklayınca tuvale eklenir.
+- **Raf:** Şövalenin rafındaki boya tüpleri bileşenleri temsil ediyor (Başlık, Metin, Liste, Tablo, Form, Özet, Grafik, Not). Dokununca tuvale eklenir. Tutup sürüklersen tuvalde yeşil bir çizgi bırakma yerini gösterir; bıraktığın yerde oluşur.
 - **Palet:** Paletteki boya lekeleri tuvalin rengini belirler.
 - **Stok kutusu:** Tuvalde ne olduğunu ve kaç kayıt bulunduğunu gösterir; satıra tıklayınca o parçaya gidilir.
 - **Öneriler:** AI'ın önerileri tuvalin üstünde kurşun kalem taslağı olarak durur.
@@ -41,7 +41,7 @@ Arayüz bir resim atölyesi gibi kurulu:
 
 | İş akışı | Ne yapar |
 | --- | --- |
-| `ci.yml` | Her push'ta birim testlerini, üretim derlemesini ve Playwright ile 4 uçtan uca senaryoyu (simülasyon dahil) çalıştırır. Ekran görüntülerini çalıştırmanın **Artifacts** bölümüne `ekran-goruntuleri` adıyla yükler. |
+| `ci.yml` | Her push'ta birim testlerini, üretim derlemesini ve Playwright ile 5 uçtan uca senaryoyu (simülasyon ve sürükle-bırak dahil) çalıştırır. Ekran görüntülerini çalıştırmanın **Artifacts** bölümüne `ekran-goruntuleri` adıyla yükler. |
 | `pages.yml` | Tarayıcıda çalışan demoyu (`scripts/build-static.mjs`) derleyip GitHub Pages'e yayınlar. Bu sürümde sunucu yoktur: aynı servis kodu tarayıcıda çalışır, veriler `localStorage`'da tutulur ve demo ajanı kullanılır. |
 
 ## Çalıştırma (Windows PowerShell)
@@ -74,20 +74,22 @@ Canlıda `BLANK_STATE_SESSION_SECRET` değişkenine en az 32 karakterlik rastgel
 
 ## Supabase ve Vercel ile canlıya alma
 
-Uygulama, `SUPABASE_URL` ve `SUPABASE_SERVICE_ROLE_KEY` tanımlıysa verileri Supabase'te (Postgres) tutar. Tanımlı değilse yerel `data/` klasörünü kullanır. Vercel'in dosya sistemi kalıcı olmadığı için orada Supabase zorunludur.
+Canlı sürüm Vercel'de çalışır ve verileri Supabase'te (Postgres) tutar. Gerekli ortam değişkenleri tanımlı değilse uygulama yerel `data/` klasörünü kullanır. Vercel'in dosya sistemi kalıcı olmadığı için orada Supabase zorunludur.
 
-1. **Supabase projesi:** [supabase.com](https://supabase.com) üzerinde yeni bir proje aç. SQL Editor'de `supabase/migrations/0001_blank_state.sql` dosyasını çalıştır. İki tablo oluşur: `users` ve `canvases`. Tarayıcıdan doğrudan erişim RLS ile kapalıdır.
-2. **Anahtarlar:** Project Settings → API bölümünden Project URL'i ve `service_role` anahtarını al. Bu anahtar yalnızca sunucuda kullanılır; asla istemciye ya da repoya koyma.
-3. **Vercel:** [vercel.com/new](https://vercel.com/new) adresinden bu GitHub reposunu içe aktar. Environment Variables bölümüne şunları ekle:
+**Güvenlik modeli:** Tablolara tarayıcıdan ya da herkese açık anahtarla doğrudan erişim yoktur (RLS açık, politika yok). Sunucu yalnızca `bs_*` veritabanı fonksiyonlarını çağırır. Bu fonksiyonlar her çağrıda sunucunun gizli anahtarını (`BLANK_STATE_DB_SECRET`) doğrular; anahtarın yalnızca SHA-256 özeti, dışarıya kapalı `private` şemasında tutulur. Böylece `service_role` anahtarına gerek kalmaz.
+
+1. **Supabase:** Yeni bir projede `supabase/migrations/0001_blank_state.sql` dosyasını çalıştır. Ardından kendi gizli anahtarının SHA-256 özetini `private.app_config` tablosuna yaz (komut dosyanın sonunda).
+2. **Vercel:** Bu repoyu Vercel'e bağla ve şu ortam değişkenlerini ekle:
 
    | Değişken | Değer |
    | --- | --- |
    | `SUPABASE_URL` | Supabase Project URL |
-   | `SUPABASE_SERVICE_ROLE_KEY` | Supabase `service_role` anahtarı |
-   | `BLANK_STATE_SESSION_SECRET` | En az 32 karakterlik rastgele bir metin |
+   | `SUPABASE_PUBLISHABLE_KEY` | Supabase publishable anahtarı (herkese açık olabilir) |
+   | `BLANK_STATE_DB_SECRET` | 1. adımda özetini yazdığın gizli anahtar |
+   | `BLANK_STATE_SESSION_SECRET` | Oturum çerezini imzalamak için en az 32 karakterlik rastgele metin |
    | `ANTHROPIC_API_KEY` | İsteğe bağlı. Verilirse Claude, verilmezse demo ajanı çalışır. |
 
-4. **Deploy:** Deploy'a bas. Sonraki her `main` push'unda Vercel kendiliğinden yeniden yayınlar.
+3. Her `main` push'unda Vercel kendiliğinden yeniden yayınlar.
 
 ## Mimari
 
@@ -125,7 +127,7 @@ Hata olursa model hata mesajını görür ve düzeltir. Bileşenler React ile d�
 | `lib/agent/suggest.ts` | Sayfadaki eksiklerden sonraki adımı türeten öneri motoru (iki modda da çalışır) |
 | `lib/agent/profile.ts` | Kabul ve ret sayaçlarından tercih çıkarımı |
 | `lib/service.ts` | Sohbet, öneri kabul/ret, düzenleme, geri alma, sürümler |
-| `lib/store.ts` | Depo arayüzü. Üç uygulaması var: `store-supabase.ts` (canlı, Postgres), `store-file.ts` (yerel geliştirme, `data/`), `store-local.ts` (Pages demosu, tarayıcı). Seçim `server-store.ts` içinde. |
+| `lib/store.ts` | Depo arayüzü. Üç uygulaması var: `store-supabase.ts` (canlı, Postgres RPC), `store-file.ts` (yerel geliştirme, `data/`), `store-local.ts` (Pages demosu, tarayıcı). Seçim `server-store.ts` içinde. |
 | `lib/local-api.ts`, `lib/api.ts` | Pages demosunda `/api` çağrılarını tarayıcı içinde karşılayan katman |
 | `lib/parts.ts`, `components/Atelier.tsx` | Raftaki boya tüpleri, palet ve stok kutusu |
 | `components/Tour.tsx` | "Nasıl çalışır?" simülasyonu (gerçek demo ajanıyla üretilen geçici kareler) |
