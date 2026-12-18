@@ -12,8 +12,8 @@ jobs:
     timeout-minutes: 20
     env:
       NEXT_TELEMETRY_DISABLED: 1
-      FILIZ_SESSION_SECRET: ci-gizli-anahtar-en-az-otuz-iki-karakter-uzunlugunda
-      FILIZ_DATA_DIR: e2e/data
+      BLANK_STATE_SESSION_SECRET: ci-gizli-anahtar-en-az-otuz-iki-karakter-uzunlugunda
+      BLANK_STATE_DATA_DIR: e2e/data
     steps:
       - uses: actions/checkout@v4
 
@@ -52,14 +52,15 @@ jobs:
           python e2e/senaryo1.py
           python e2e/senaryo2.py
           python e2e/senaryo3.py
+          python e2e/senaryo4.py
 
       - name: Özet
         if: always()
         run: |
           {
-            echo "## Filiz test sonuçları"
+            echo "## Blank State test sonuçları"
             echo ""
-            echo "- Birim testleri, üretim derlemesi ve 3 uçtan uca senaryo çalıştırıldı."
+            echo "- Birim testleri, üretim derlemesi ve 4 uçtan uca senaryo çalıştırıldı."
             echo "- Ekran görüntüleri bu çalıştırmanın **Artifacts** bölümünde: \`ekran-goruntuleri\`."
             echo "- Uygulamayı tarayıcıda denemek için: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/"
           } >> "$GITHUB_STEP_SUMMARY"

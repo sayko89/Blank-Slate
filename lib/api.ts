@@ -1,5 +1,5 @@
 // İstemci tarafı API çağrısı: normalde sunucuya, GitHub Pages demosunda tarayıcı içindeki servise gider.
-export const STATIC = process.env.NEXT_PUBLIC_FILIZ_STATIC === "1";
+export const STATIC = process.env.NEXT_PUBLIC_BLANK_STATE_STATIC === "1";
 export const BASE = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 export const href = (p: string) => `${BASE}${p}${STATIC && !p.endsWith("/") ? "/" : ""}`;
 

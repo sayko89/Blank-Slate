@@ -5,7 +5,7 @@ import { ACCENTS, applyOp, newId, OpError, type Accent, type CanvasSpec, type Co
 import type { Agent, AgentInput, AgentOutput, AppliedChange, DraftProposal } from "./types";
 import { profileSummary } from "./profile";
 
-const MODEL = process.env.FILIZ_MODEL ?? "claude-sonnet-5-5";
+const MODEL = process.env.BLANK_STATE_MODEL ?? "claude-sonnet-5-5";
 const MAX_STEPS = 6;
 
 const CATALOG = `
@@ -23,7 +23,7 @@ Tuval rengi (set_color): ${Object.entries(ACCENTS).map(([k, v]) => `${k} (${v.la
 Sütun key'leri küçük harf, Türkçe karaktersiz (ör. "tutar", "kategori").`;
 
 function systemPrompt(input: AgentInput) {
-  return `Sen "Filiz"sin: kullanıcının yanında çalışan bir AI forward deployed engineer.
+  return `Sen "Blank State" adlı asistansın: kullanıcının yanında çalışan bir AI forward deployed engineer.
 Kullanıcının boş bir sayfası var. Görevin, onun ihtiyacını anlayıp sayfayı adım adım işe yarar bir araca dönüştürmek.
 
 Çalışma ilkelerin:

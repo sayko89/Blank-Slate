@@ -3,11 +3,12 @@
 import os
 import sys, time
 from playwright.sync_api import sync_playwright, expect
-BASE = os.environ.get("FILIZ_URL", "http://localhost:3123")
+BASE = os.environ.get("BLANK_STATE_URL", "http://localhost:3123")
 S = os.environ.get("SHOTS", "e2e/shots/"); os.makedirs(S, exist_ok=True)
 with sync_playwright() as p:
     b = p.chromium.launch()
     pg = b.new_page(viewport={"width": 1440, "height": 900})
+    pg.add_init_script("localStorage.setItem('blankstate:tour-seen', '1')")
     errors = []
     pg.on("console", lambda m: m.type == "error" and errors.append(m.text))
     pg.goto(BASE); pg.wait_for_url("**/giris")
@@ -52,6 +53,7 @@ with sync_playwright() as p:
     # mobile
     ctx = b.new_context(viewport={"width": 390, "height": 844})
     ctx.add_cookies(pg.context.cookies())
+    ctx.add_init_script("localStorage.setItem('blankstate:tour-seen', '1')")
     mp = ctx.new_page(); mp.goto(BASE)
     mp.wait_for_timeout(500); mp.screenshot(path=S+"07-mobil.png")
     mp.get_by_role("tab", name="Sohbet").first.click(); mp.wait_for_timeout(200); mp.screenshot(path=S+"08-mobil-sohbet.png")

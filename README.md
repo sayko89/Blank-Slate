@@ -1,15 +1,15 @@
-# Filiz: konuştukça büyüyen tuval
+# Blank State: konuştukça büyüyen tuval
 
 [![Test ve ekran görüntüleri](https://github.com/sayko89/Blank-Slate/actions/workflows/ci.yml/badge.svg)](https://github.com/sayko89/Blank-Slate/actions/workflows/ci.yml)
 [![GitHub Pages demosu](https://github.com/sayko89/Blank-Slate/actions/workflows/pages.yml/badge.svg)](https://github.com/sayko89/Blank-Slate/actions/workflows/pages.yml)
 
 **Canlı demo:** https://sayko89.github.io/Blank-Slate/ (tarayıcıda çalışır; hesabın ve tuvalin yalnızca senin tarayıcında saklanır)
 
-Filiz, boş bir sayfayla başlayan bir web uygulaması. Kullanıcı giriş yapar ve ne istediğini anlatır. Sayfa bu isteğe göre kendini kurar, ardından her adımda bir sonrakini önerir: "Kategori grafiği ekleyeyim mi?", "Aylık limit koyalım mı?" gibi. Kullanıcı **Ekle** ya da **Geç** der. Sayfa zamanla onun işine yarayan küçük bir araca dönüşür.
+Blank State, boş bir sayfayla başlayan bir web uygulaması. Kullanıcı giriş yapar ve ne istediğini anlatır. Sayfa bu isteğe göre kendini kurar, ardından her adımda bir sonrakini önerir: "Kategori grafiği ekleyeyim mi?", "Aylık limit koyalım mı?" gibi. Kullanıcı **Ekle** ya da **Geç** der. Sayfa zamanla onun işine yarayan küçük bir araca dönüşür.
 
-Proje, *AI forward deployed engineer* (FDE) ödevi kapsamında yapıldı. İnsan bir FDE müşterinin yanına gider, ihtiyacını anlar, küçük bir çözüm kurar ve geri bildirime göre büyütür. Filiz aynı döngüyü her kullanıcının yanında çalışan bir yapay zekâyla yapıyor. Bu döngüyü insan FDE'nin ekonomik olarak hizmet veremediği küçük işletmelere (kuaför, kafe, klinik) götürmeyi amaçlıyor.
+Proje, *AI forward deployed engineer* (FDE) ödevi kapsamında yapıldı. İnsan bir FDE müşterinin yanına gider, ihtiyacını anlar, küçük bir çözüm kurar ve geri bildirime göre büyütür. Blank State aynı döngüyü her kullanıcının yanında çalışan bir yapay zekâyla yapıyor. Bu döngüyü insan FDE'nin ekonomik olarak hizmet veremediği küçük işletmelere (kuaför, kafe, klinik) götürmeyi amaçlıyor.
 
-![Şövaledeki boş tuval, rafta boya tüpleri](docs/atolye-bos.png)
+![Simülasyon: öneriler tuvalde kurşun kalem taslağı olarak](docs/simulasyon-oneri.png)
 
 Arayüz bir resim atölyesi gibi kurulu:
 
@@ -19,7 +19,9 @@ Arayüz bir resim atölyesi gibi kurulu:
 - **Stok kutusu:** Tuvalde ne olduğunu ve kaç kayıt bulunduğunu gösterir; satıra tıklayınca o parçaya gidilir.
 - **Öneriler:** AI'ın önerileri tuvalin üstünde kurşun kalem taslağı olarak durur.
 
-![Dolu tuval: tablo, grafik ve taslak öneri](docs/atolye-dolu.png)
+- **Nasıl çalışır? simülasyonu:** İlk girişte sahte bir imleç arayüzde dolaşır. Sohbete yazar, öneriye "Ekle" der, raftan tüp seçer, paletten renk değiştirir; her adımda kısa bir açıklama balonu çıkar. Kullanıcının kendi tuvaline dokunulmaz. Üst çubuktaki **Nasıl çalışır?** düğmesiyle tekrar izlenebilir; Esc ile atlanır.
+
+![Simülasyon: raftan tüp seçme](docs/simulasyon-raf.png)
 
 ## Ne yapabiliyor
 
@@ -39,7 +41,7 @@ Arayüz bir resim atölyesi gibi kurulu:
 
 | İş akışı | Ne yapar |
 | --- | --- |
-| `ci.yml` | Her push'ta birim testlerini, üretim derlemesini ve Playwright ile 3 uçtan uca senaryoyu çalıştırır. Ekran görüntülerini çalıştırmanın **Artifacts** bölümüne `ekran-goruntuleri` adıyla yükler. |
+| `ci.yml` | Her push'ta birim testlerini, üretim derlemesini ve Playwright ile 4 uçtan uca senaryoyu (simülasyon dahil) çalıştırır. Ekran görüntülerini çalıştırmanın **Artifacts** bölümüne `ekran-goruntuleri` adıyla yükler. |
 | `pages.yml` | Tarayıcıda çalışan demoyu (`scripts/build-static.mjs`) derleyip GitHub Pages'e yayınlar. Bu sürümde sunucu yoktur: aynı servis kodu tarayıcıda çalışır, veriler `localStorage`'da tutulur ve demo ajanı kullanılır. |
 
 ## Çalıştırma (Windows PowerShell)
@@ -47,7 +49,7 @@ Arayüz bir resim atölyesi gibi kurulu:
 Gerekenler: Node.js 20 veya üstü.
 
 ```powershell
-cd filiz
+cd Blank-Slate
 npm install
 copy .env.example .env.local   # Claude kullanacaksan ANTHROPIC_API_KEY'i doldur
 npm run dev
@@ -68,7 +70,7 @@ npm run build
 npm start
 ```
 
-Canlıda `FILIZ_SESSION_SECRET` değişkenine en az 32 karakterlik rastgele bir değer vermek zorunlu.
+Canlıda `BLANK_STATE_SESSION_SECRET` değişkenine en az 32 karakterlik rastgele bir değer vermek zorunlu.
 
 ## Mimari
 
@@ -109,6 +111,7 @@ Hata olursa model hata mesajını görür ve düzeltir. Bileşenler React ile d�
 | `lib/store.ts` | Depo arayüzü. Sunucuda `store-file.ts` (`data/` klasörü), Pages demosunda `store-local.ts` (tarayıcı) kullanılır; Supabase/Postgres ile değiştirilebilir. |
 | `lib/local-api.ts`, `lib/api.ts` | Pages demosunda `/api` çağrılarını tarayıcı içinde karşılayan katman |
 | `lib/parts.ts`, `components/Atelier.tsx` | Raftaki boya tüpleri, palet ve stok kutusu |
+| `components/Tour.tsx` | "Nasıl çalışır?" simülasyonu (gerçek demo ajanıyla üretilen geçici kareler) |
 | `lib/auth.ts` | bcrypt ile şifre, imzalı JWT çerezi ile oturum |
 | `components/` | Sayfa, bileşenler, taslak öneriler, sohbet ve geçmiş paneli |
 
@@ -116,7 +119,7 @@ Hata olursa model hata mesajını görür ve düzeltir. Bileşenler React ile d�
 
 | Çalışma | Projedeki karşılığı |
 | --- | --- |
-| [Generative UI: Definition and Design Space](https://arxiv.org/pdf/2612.10732) (2026): mevcut sistemlerin çoğunun oluşturulduktan sonra pek değişmeyen arayüzler ürettiğini gösteriyor | Filiz'in sayfası kalıcı ve zamanla büyüyor |
+| [Generative UI: Definition and Design Space](https://arxiv.org/pdf/2612.10732) (2026): mevcut sistemlerin çoğunun oluşturulduktan sonra pek değişmeyen arayüzler ürettiğini gösteriyor | Blank State'in sayfası kalıcı ve zamanla büyüyor |
 | [Elicitive User Interfaces](https://arxiv.org/pdf/2609.23642) (KAIST, UCSD, 2026): tercihlerin çoğu arayüzün içindeki öneri işaretleriyle ortaya çıkıyor | Sayfanın içindeki taslak öneriler ve belirsiz istekte seçenek sunma |
 | Aynı çalışma: kullanıcılar öneri sıklığını tek ayarla yönetmeyi tercih ediyor | "Öneriler: Kapalı / Az / Çok" ayarı |
 | [Generative and Malleable UIs](https://arxiv.org/html/2503.04084v1) (CHI 2025): kod yerine veri modeli üretmek | JSON spec + bileşen kütüphanesi |

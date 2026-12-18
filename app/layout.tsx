@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Filiz — konuştukça büyüyen sayfa",
+  title: "Blank State — konuştukça büyüyen tuval",
   description: "Boş bir sayfayla başla; ne lazım olduğunu anlat, sayfa seninle birlikte büyüsün.",
 };
 

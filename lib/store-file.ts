@@ -5,7 +5,7 @@ import { newId } from "./spec";
 import { freshCanvas, withLock, type Store, type StoredUser } from "./store";
 import type { CanvasState } from "./types";
 
-const dataDir = () => process.env.FILIZ_DATA_DIR ?? path.join(process.cwd(), "data");
+const dataDir = () => process.env.BLANK_STATE_DATA_DIR ?? path.join(process.cwd(), "data");
 
 async function readJson<T>(file: string, fallback: T): Promise<T> {
   try {
