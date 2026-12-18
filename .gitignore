@@ -1,0 +1,11 @@
+node_modules
+.next
+.static-build
+out
+data
+.env
+.env.local
+*.tsbuildinfo
+next-env.d.ts
+e2e/shots
+e2e/data

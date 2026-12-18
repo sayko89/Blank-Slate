@@ -1,0 +1,75 @@
+name: Test ve ekran görüntüleri
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NEXT_TELEMETRY_DISABLED: 1
+      FILIZ_SESSION_SECRET: ci-gizli-anahtar-en-az-otuz-iki-karakter-uzunlugunda
+      FILIZ_DATA_DIR: e2e/data
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Bağımlılıkları kur
+        run: npm ci
+
+      - name: Birim testleri
+        run: npm test
+
+      - name: Üretim derlemesi
+        run: npm run build
+
+      - name: Uygulamayı başlat
+        run: |
+          npx next start -p 3123 > server.log 2>&1 &
+          npx --yes wait-on http://localhost:3123/giris --timeout 60000
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Playwright kur
+        run: |
+          pip install playwright
+          python -m playwright install --with-deps chromium
+
+      - name: Uçtan uca senaryolar
+        env:
+          SHOTS: e2e/shots/
+        run: |
+          python e2e/senaryo1.py
+          python e2e/senaryo2.py
+          python e2e/senaryo3.py
+
+      - name: Özet
+        if: always()
+        run: |
+          {
+            echo "## Filiz test sonuçları"
+            echo ""
+            echo "- Birim testleri, üretim derlemesi ve 3 uçtan uca senaryo çalıştırıldı."
+            echo "- Ekran görüntüleri bu çalıştırmanın **Artifacts** bölümünde: \`ekran-goruntuleri\`."
+            echo "- Uygulamayı tarayıcıda denemek için: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Ekran görüntülerini yükle
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ekran-goruntuleri
+          path: |
+            e2e/shots/
+            server.log
+          if-no-files-found: ignore
