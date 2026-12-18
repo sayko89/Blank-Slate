@@ -57,6 +57,8 @@ jobs:
           BLANK_STATE_URL: http://localhost:3123
         run: |
           pip install pillow
+          # 1. çalıştırma referansı üretir (repoda yoksa), 2. çalıştırma yeni bir hesapla çizip karşılaştırır.
+          python e2e/snapshot.py
           python e2e/snapshot.py
           cp e2e/baseline/tuval.png e2e/shots/referans-tuval.png
 
