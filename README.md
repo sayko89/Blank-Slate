@@ -60,6 +60,19 @@ Tuval kullanıcıya özeldir ve Supabase'te saklanır: sayfayı yenilesen, başk
 6. Sayfayı yenile: her şey yerinde.
 7. İstersen **Paylaş** ile salt okunur bir bağlantı oluştur ve gizli sekmede aç. Yeni bir hesapta da **Kafe** şablon kartıyla başlayabilirsin.
 
+## Kasa ve POS aktarımı
+
+<p align="center"><img src="docs/kasa.gif" alt="Kasa: ürünlere dokunulur, satış kaydedilir, tabloya satır düşer; 'Bir günü canlandır' ile satışlar fişe birer birer yazılır ve sonunda Z raporu çıkar" width="680"></p>
+
+Kafe şablonunda bir **kasa** kutusu var (sohbette "kasa ekle" ya da raftaki **Kasa** tüpü de kurar):
+
+- **Ürün düğmeleri ve sepet:** Ürüne dokun, adedi sepette artır ya da azalt; yeşil ekranlı yazar kasa göstergesi toplamı gösterir. **Satışı kaydet** deyince satış bağlı tabloya satır olarak yazılır; günün cirosu ve grafik kendiliğinden güncellenir.
+- **Bir günü canlandır:** Örnek bir iş günü birkaç saniyede oynar: satışlar saatleriyle fişe birer birer düşer, ekranda gün toplamı yükselir, sonunda **Z raporu** çıkar ve satışlar tek seferde tabloya yazılır. Durdurursan hiçbir şey kaydedilmez. Ucuz ürünler daha sık, sabah ve öğlen daha yoğun satılır; gerçek veri değildir, kasanın ve bağlı kutuların nasıl çalıştığını göstermek içindir.
+- **POS dosyası (CSV):** Yazar kasa ya da POS programının dışa aktardığı CSV doğrudan tabloya alınır. `;`, `,` ve sekme ayraçları, Türkçe ve İngilizce başlıklar ("Ürün", "Miktar", "Tutar", "product", "qty", "total"…) ve `1.234,50` gibi Türkçe sayı yazımı tanınır; okunamayan satırlar atlanıp sayılır.
+- **Sohbetten:** "Kasa ekle" var olan satış tablosuna bağlanır ve ürünlerle fiyatları tablodaki satışlardan çıkarır; "kasaya ürün ekle: simit 20, ayran 30" yeni ürün ekler.
+
+Canlı bir POS cihazına bağlantı yok; aktarım dosya ile. Hesap kısmı arayüzden bağımsız ve test edilir (`lib/pos.ts`).
+
 ## Sektör şablonları, paylaşım ve A2UI
 
 | Sektör şablonu | Salt okunur paylaşım |
@@ -68,7 +81,7 @@ Tuval kullanıcıya özeldir ve Supabase'te saklanır: sayfayı yenilesen, başk
 
 - **Sektör şablonları:** Boş tuvalde Kafe, Klinik ve Öğrenci kulübü kartları var; sohbette "Bir kafe işletiyorum, panel kur" demek de yeter. Şablon da tek bir önizleme olarak gelir ve **Saklayayım mı?** diye sorar; ilk giriş yine boş tuvalle başlar. Şablonlar modeli çağırmaz: deterministik, ücretsiz ve test edilir (`lib/templates.ts`).
 - **Salt okunur bağlantı:** Üst çubuktaki **Paylaş** ile tuval `/p/<jeton>` adresinden düzenlenemez biçimde paylaşılır. Sohbet, geçmiş ve hesap bilgisi dışarı çıkmaz. Paylaşım kapatılınca bağlantı hemen 404 verir; tekrar açınca yeni bir jeton üretilir. Jeton 144 bit rastgeledir; veritabanında yine gizli anahtarla korunan bir fonksiyonla aranır (`supabase/migrations/0002_share.sql`).
-- **A2UI uyumu:** Tuval, Google'ın açık [A2UI 1.0](https://a2ui.org) standardındaki mesajlar olarak dışa aktarılır (Paylaş → A2UI dosyasını indir) ve aynı mesajlardan geri kurulabilir. Kutular Blank State'in yayındaki [A2UI kataloğuyla](https://blankstate-eta.vercel.app/a2ui/catalog.json) tanımlı; tablo satırları ve liste maddeleri bileşenin içinde değil veri modelinde tutulur ve `@path` ile bağlanır. İçe aktarılan her kutu aynı doğrulamadan geçer, yani başka bir ajanın A2UI çıktısı da güvensiz bağlantı ya da katalog dışı bileşen getiremez (`lib/a2ui.ts`).
+- **A2UI uyumu:** Tuval, Google'ın açık [A2UI 1.0](https://a2ui.org) standardındaki mesajlar olarak dışa aktarılır (Paylaş → A2UI dosyasını indir) ve **Paylaş → A2UI dosyasından yükle** ile geri kurulur. Yüklenen kutular hemen kaydedilmez: önizleme olarak gelir ve **Saklayayım mı?** diye sorulur; kimlikleri yenilenir (mevcut kutularla çakışmaz), tablo bağları yeni kimliklere taşınır ve kutular mevcut tuvalin altına yerleşir. Hatalı dosya tuvale dokunmaz, nedeni sohbette yazar. Kutular Blank State'in yayındaki [A2UI kataloğuyla](https://blankstate-eta.vercel.app/a2ui/catalog.json) tanımlı; tablo satırları ve liste maddeleri bileşenin içinde değil veri modelinde tutulur ve `@path` ile bağlanır. İçe aktarılan her kutu aynı doğrulamadan geçer, yani başka bir ajanın A2UI çıktısı da güvensiz bağlantı ya da katalog dışı bileşen getiremez (`lib/a2ui.ts`).
 
 <details>
 <summary><b>Örnek A2UI çıktısı</b></summary>
@@ -98,7 +111,8 @@ Tuval kullanıcıya özeldir ve Supabase'te saklanır: sayfayı yenilesen, başk
 
 | Kullanıcı | An | Ne görüyor | Durum |
 | --- | --- | --- | --- |
-| Kafe sahibi | Sabah açılışta | Kafe şablonu: satış tablosu, limitli ciro kutusu, grafik, stok, açılış listesi | Uygulamada çalışıyor |
+| Kafe sahibi | Sabah açılışta | Kafe şablonu: kasa, satış tablosu, limitli ciro kutusu, grafik, stok, açılış listesi | Uygulamada çalışıyor |
+| Kafe sahibi | Kasada, gün içinde | Ürüne dokunur, satış tabloya yazılır; akşam POS programının CSV'sini yükler | Uygulamada çalışıyor |
 | Klinik sekreteri | Telefonda randevu alırken | Randevu tablosu, kayıt formu, sayaç, gün sonu listesi | Uygulamada çalışıyor |
 | Klinikteki hekim | Gün içinde, telefonunda | Aynı tuval, salt okunur bağlantıyla | Uygulamada çalışıyor |
 | Öğrenci kulübü başkanı | Etkinlikten önce | Geri sayım, üye listesi, kayıt formu; bağlantı WhatsApp grubunda | Uygulamada çalışıyor |
@@ -126,7 +140,7 @@ Her satır `e2e/odev.py` uçtan uca testinde otomatik olarak doğrulanır ve dem
 
 `note` (not), `checklist` (yapılacaklar), `countdown` (geri sayım, ilerleme çubuğu), `clock` (saat dilimiyle saat), `weather` (Open-Meteo ile anlık hava), `link` (bağlantı), `table` (tablo), `chart` (tablodan grafik), `stat` (toplam / ortalama, limit uyarısı), `form`, `heading`, `text`.
 
-Kutular sohbetten ya da şövalenin rafındaki boya tüplerinden eklenir: tüpe dokununca eklenir, tuvale sürükleyince bırakılan ızgara hücresine oturur.
+`register` (kasa: ürün düğmeleri, sepet, POS CSV). Kutular sohbetten ya da şövalenin rafındaki boya tüplerinden eklenir: tüpe dokununca eklenir, tuvale sürükleyince bırakılan ızgara hücresine oturur.
 
 ## Teknolojiler
 
@@ -195,6 +209,7 @@ sequenceDiagram
 | `components/Atelier.tsx`, `Tour.tsx` | Şövale, raf (sürükle-bırak), palet, stok kutusu; "Nasıl çalışır?" simülasyonu |
 | `supabase/migrations/` | Tablolar, `bs_*` RPC fonksiyonları ve paylaşım jetonuyla arama |
 | `lib/templates.ts` | Kafe, klinik ve öğrenci kulübü şablonları |
+| `lib/pos.ts` | Kasa: sepetten satır, POS CSV okuma, gün simülasyonu |
 | `lib/a2ui.ts`, `public/a2ui/catalog.json` | A2UI 1.0 dışa/içe aktarma ve Blank State kataloğu |
 | `app/p/[token]`, `components/SharedCanvas.tsx` | Salt okunur paylaşım sayfası |
 
@@ -232,10 +247,10 @@ Güvenlik modeli: tablolara herkese açık anahtarla doğrudan erişim yok (RLS 
 ## Testler ve sonuçlar
 
 ```powershell
-npm test                                  # birim, altın set, şema, LLM katmanı, şablonlar, A2UI, paylaşım
+npm test                                  # birim, altın set, şema, LLM, şablonlar, A2UI, paylaşım, kasa
 npm run build; npx next start -p 3123     # ayrı bir pencerede
 python e2e/odev.py                        # Z1–Z9 uçtan uca
-python e2e/yol_haritasi.py                # şablon, paylaşım bağlantısı, A2UI indirme
+python e2e/yol_haritasi.py                # şablon, kasa, POS CSV, paylaşım, A2UI dışa/içe aktarma
 python e2e/snapshot.py                    # ekran görüntüsü karşılaştırması
 $env:GEMINI_API_KEY="..."; npm run golden:llm   # altın seti gerçek modele karşı çalıştırır
 ```
@@ -248,11 +263,12 @@ $env:GEMINI_API_KEY="..."; npm run golden:llm   # altın seti gerçek modele kar
 | LLM katmanı | Bozuk / düz metin / katalog dışı çıktının reddi; Gemini isteğinin `temperature: 0` ve sabit modelle gitmesi; zaman aşımı ve 429'da yedeğe düşme | geçti (sahte ağ ile) |
 | Şablonlar (`tests/templates.test.mts`) | Üç şablonun şemaya uyması, kutuların çakışmaması ve ızgarada kalması, grafik/özet/formun gerçekten tabloya bağlı olması; sohbetten tanınma ("Kafede kurabiye yedim" şablon açmaz); önizleme + Evet; şablon üzerinde limit ve yeni sütun | geçti |
 | A2UI (`tests/a2ui.test.mts`) | v1.0 zarfı, `root` kökü, verinin `@path` ile bağlanması; üç şablonda dışa aktar → geri oku sonucunun birebir aynı olması (JSONL dahil); yanlış sürüm, yabancı katalog, katalog dışı bileşen, `javascript:` bağlantı ve kırık tablo bağının reddi; katalogun A2UI 1.0 kurallarına uyması ve yayındaki dosyayla aynı olması | geçti |
+| Kasa ve POS (`tests/pos.test.mts`) | Sepetin tablo satırına dönüşmesi (tutar = adet × fiyat); kasanın tabloya, sayı türünde tutar sütununa ve en az bir ürüne bağlı olması; tablo silinince kasanın da kalkması; tablodan ürün ve birim fiyat çıkarma; sohbetten kasa kurma ve ürün ekleme; POS CSV'de TR/EN başlıklar, ayraçlar, tırnaklı alanlar, `1.234,50` biçimi ve bozuk satır; gün simülasyonunun aynı tohumla aynı günü üretmesi | geçti |
 | Paylaşım (`tests/share.test.mts`) | Bağlantının yalnızca tuvali döndürmesi (sohbet, geçmiş, kimlik yok); kapatınca geçersiz olması, tekrar açınca yeni jeton; geçersiz jetonların depoya hiç sorulmaması; Supabase RPC çağrısı | geçti |
 | Uçtan uca (`e2e/odev.py`) | Z1–Z9'un tamamı gerçek tarayıcıda: giriş, boş tuval, 4 kutu, bir Hayır, taşıma, boyutlandırma, iyileştirme, silme, yenileme sonrası kalıcılık, bozuk isteğe 400 | geçti |
-| Uçtan uca (`e2e/yol_haritasi.py`) | Şablon kartı → 6 kutulu önizleme → Evet; Paylaş → bağlantı; A2UI dosyasını indirip okuma; oturumsuz tarayıcıda salt okunur görünüm (düzenleme araçları ve sohbet yok); paylaşımı kapatınca 404 | geçti |
+| Uçtan uca (`e2e/yol_haritasi.py`) | Şablon kartı → 7 kutulu önizleme → Evet; kasada 2 latte + 1 çay → tabloya 2 satır, ciro 10.490 TL; gün simülasyonu → Z raporu ve 12 satır; POS CSV → 2 satır aktarıldı, 1 atlandı; A2UI dosyasını başka hesapta yükleme → önizleme → Evet, bozuk dosyada tuval değişmez; Paylaş → bağlantı; A2UI dosyasını indirip okuma; oturumsuz tarayıcıda salt okunur görünüm (düzenleme araçları ve sohbet yok); paylaşımı kapatınca 404 | geçti |
 | Snapshot (`e2e/snapshot.py`) | Sabit saat ve sabit hava verisiyle aynı 4 kutulu tuvalin piksel piksel aynı çizilmesi (eşik %0,5). İlk çalıştırma `e2e/baseline/tuval.png` referansını üretir, sonrakiler ona karşı karşılaştırır; CI'da iki kez çalışır. | geçti (ardışık çalıştırmalarda fark %0) |
-| Toplam | `npm test` | 29 / 29 |
+| Toplam | `npm test` | 35 / 35 |
 
 Her push'ta GitHub Actions hepsini çalıştırır ve ekran görüntülerini **Artifacts → ekran-goruntuleri** altına yükler. Altın setin gerçek LLM sonucu anahtar gerektirdiği için CI'da çalışmaz; `npm run golden:llm` bir sonuç tablosu basar.
 
@@ -285,8 +301,9 @@ Barındırma Vercel Hobby ve Supabase Free katmanlarında ücretsizdir.
 - [x] Tuvali salt okunur bir bağlantıyla paylaşmak
 - [x] İş modeli ve kullanım senaryoları ([docs/is-modeli.md](docs/is-modeli.md))
 - [ ] 3–5 gerçek işletmeyle saha denemesi (varsayım kaydındaki eşiklerle)
-- [ ] A2UI içe aktarmayı arayüze eklemek (dosyadan tuval kurma, önizleme ve onayla)
-- [ ] Kasa / POS verisini tabloya otomatik almak
+- [x] A2UI içe aktarmayı arayüze eklemek (dosyadan tuval kurma, önizleme ve onayla)
+- [x] Kasa kutusu ve POS verisini (CSV) tabloya almak; gün simülasyonu
+- [ ] Canlı POS / yazar kasa entegrasyonu (bir sağlayıcının API'siyle)
 
 ---
 

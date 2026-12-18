@@ -1,6 +1,7 @@
 // Şövale rafındaki "boya tüpleri": kullanıcının sohbet etmeden tuvale ekleyebileceği parçalar.
 import { START, type CanvasComponent, type CanvasSpec, type ComponentType, type Op } from "./spec";
 import { chartFor, statFor } from "./agent/suggest";
+import { guessColumns, productsFromTable } from "./pos";
 
 export interface Part {
   type: ComponentType;
@@ -86,6 +87,18 @@ export const PARTS: Part[] = [
       const p = chartFor(t);
       if (!p) return { disabled: "Grafik için tabloda hem metin hem sayı sütunu gerekiyor." };
       return { op: { op: "add", type: "chart", props: p, afterId: t.id } };
+    },
+  },
+  {
+    type: "register", label: "Kasa", hint: "Ürüne dokun, satış tabloya yazılsın", band: "#b8322a",
+    build: (s) => {
+      const tables = s.components.filter((c): c is Extract<CanvasComponent, { type: "table" }> => c.type === "table").reverse();
+      for (const t of tables) {
+        const map = guessColumns(t.props.columns);
+        const products = map ? productsFromTable(t, map) : [];
+        if (map && products.length) return { op: { op: "add", type: "register", props: { title: "Kasa", tableId: t.id, ...map, products }, afterId: t.id } };
+      }
+      return { disabled: "Önce ürün ve tutar sütunu olan bir satış tablosu gerekiyor; sohbete “kasa ekle” yazabilirsin." };
     },
   },
   {

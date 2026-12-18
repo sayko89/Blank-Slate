@@ -5,7 +5,7 @@
   "protocolVersion": "1.0",
   "title": "Blank State kataloğu",
   "description": "Kullanıcının niyetinden kurulan, 12 sütunlu ızgaraya sabitlenen tuval kutuları.",
-  "instructions": "Kök bileşen Board'dur (id: root). Her kutu layout {x,y,w,h} ile 12 sütunlu ızgaraya yerleşir. Tablo satırları ve liste maddeleri veri modelinde tutulur ve @path ile bağlanır. Grafik, özet ve form bir DataTable'a id ile bağlanır.",
+  "instructions": "Kök bileşen Board'dur (id: root). Her kutu layout {x,y,w,h} ile 12 sütunlu ızgaraya yerleşir. Tablo satırları ve liste maddeleri veri modelinde tutulur ve @path ile bağlanır. Grafik, özet, form ve kasa bir DataTable'a id ile bağlanır.",
   "components": {
     "Board": {
       "type": "object",
@@ -472,6 +472,71 @@
         "component",
         "id",
         "city"
+      ],
+      "additionalProperties": false
+    },
+    "CashRegister": {
+      "type": "object",
+      "description": "Kasa: ürün düğmeleri ve sepet; satış bağlı DataTable'a satır olarak yazılır",
+      "properties": {
+        "component": {
+          "const": "CashRegister"
+        },
+        "id": {
+          "type": "string"
+        },
+        "layout": {
+          "$ref": "#/$defs/GridLayout"
+        },
+        "title": {
+          "type": "string"
+        },
+        "table": {
+          "type": "string"
+        },
+        "productColumn": {
+          "type": "string"
+        },
+        "qtyColumn": {
+          "type": "string"
+        },
+        "amountColumn": {
+          "type": "string"
+        },
+        "dateColumn": {
+          "type": "string"
+        },
+        "products": {
+          "type": "array",
+          "maxItems": 24,
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "price": {
+                "type": "number",
+                "minimum": 0
+              }
+            },
+            "required": [
+              "name",
+              "price"
+            ]
+          }
+        }
+      },
+      "required": [
+        "component",
+        "id",
+        "table",
+        "productColumn",
+        "amountColumn",
+        "products"
       ],
       "additionalProperties": false
     },

@@ -8,6 +8,7 @@ import {
 } from "@/lib/spec";
 import type { Proposal } from "@/lib/types";
 import { primaryType } from "@/lib/agent/profile";
+import { cartTotal, parsePosCsv, PosError, saleRows, simRows, simulateDay, type SimSale } from "@/lib/pos";
 
 export type Edit = (ops: Op[], reason: string) => void;
 
@@ -361,6 +362,131 @@ function LinkBox({ p }: { p: ComponentPropsMap["link"] }) {
   );
 }
 
+
+// ---------- kasa ----------
+
+const tl = new Intl.NumberFormat("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+function Register({ c, spec, edit }: { c: Extract<CanvasComponent, { type: "register" }>; spec: CanvasSpec; edit: Edit }) {
+  const p = c.props;
+  const table = spec.components.find((x) => x.id === p.tableId);
+  const [cart, setCart] = useState<Record<string, number>>({});
+  const [screen, setScreen] = useState<{ top: string; bottom: string } | null>(null);
+  const [ring, setRing] = useState(0); // kaydedince çekmece animasyonu
+  const [tape, setTape] = useState<SimSale[] | null>(null);
+  const [shown, setShown] = useState(0);
+  const total = cartTotal(p, cart);
+  const items = p.products.filter((x) => cart[x.id]);
+
+  // Simülasyon: satışlar fişe birer birer düşer, sonunda tek seferde tabloya yazılır.
+  useEffect(() => {
+    if (!tape) return;
+    if (shown >= tape.length) {
+      const sum = tape.reduce((s, x) => s + x.amount, 0);
+      const t = setTimeout(() => {
+        if (table?.type === "table") {
+          edit([{ op: "update", id: table.id, props: { rows: [...table.props.rows, ...simRows(p, tape)] } }], `${p.title}: gün simülasyonu, ${tape.length} satış`);
+        }
+        setScreen({ top: "Z RAPORU", bottom: `${tape.length} satış · ${tl.format(sum)} TL` });
+        setRing((r) => r + 1);
+        setTape(null);
+      }, 700);
+      return () => clearTimeout(t);
+    }
+    const t = setTimeout(() => {
+      const s = tape[shown];
+      setScreen({ top: `${s.at}  ${s.name} ×${s.qty}`, bottom: `${tl.format(tape.slice(0, shown + 1).reduce((a, x) => a + x.amount, 0))} TL` });
+      setShown(shown + 1);
+    }, 420);
+    return () => clearTimeout(t);
+  }, [tape, shown]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (!table || table.type !== "table") return <p className="stat-label">Bu kasanın bağlı olduğu tablo kaldırılmış.</p>;
+
+  const add = (id: string, d: number) => { setScreen(null); setCart((k) => ({ ...k, [id]: Math.max(0, (k[id] ?? 0) + d) })); };
+  const save = () => {
+    const rows = saleRows(p, cart);
+    if (!rows.length) return;
+    edit([{ op: "update", id: table.id, props: { rows: [...table.props.rows, ...rows] } }], `${p.title}: ${tl.format(total)} TL satış`);
+    setScreen({ top: "SATIŞ KAYDEDİLDİ", bottom: `${tl.format(total)} TL` });
+    setCart({}); setRing((r) => r + 1);
+  };
+  const simulate = () => { setCart({}); setShown(0); setTape(simulateDay(p.products)); setScreen({ top: "GÜN BAŞLIYOR", bottom: "0,00 TL" }); };
+  const importCsv = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0];
+    e.target.value = "";
+    if (!f) return;
+    if (f.size > 1024 * 1024) { setScreen({ top: "DOSYA ÇOK BÜYÜK", bottom: "En fazla 1 MB" }); return; }
+    try {
+      const { rows, skipped } = parsePosCsv(await f.text(), p);
+      edit([{ op: "update", id: table.id, props: { rows: [...table.props.rows, ...rows].slice(-500) } }], `${p.title}: POS dosyasından ${rows.length} satış`);
+      setScreen({ top: `${rows.length} SATIŞ AKTARILDI`, bottom: skipped ? `${skipped} satır okunamadı` : f.name.slice(0, 28) });
+      setRing((r) => r + 1);
+    } catch (err) {
+      setScreen({ top: "AKTARILAMADI", bottom: err instanceof PosError ? err.message : "Dosya okunamadı." });
+    }
+  };
+
+  const running = tape !== null;
+  return (
+    <div className="register">
+      <p className="block-title">{p.title} <span className="reg-link">→ {table.props.title}</span></p>
+      <div className={`reg-screen ${ring ? "is-ring" : ""}`} key={ring} role="status" aria-live="polite">
+        <span>{screen?.top ?? (items.length ? items.map((x) => `${x.name} ×${cart[x.id]}`).join(" · ") : "SEPET BOŞ")}</span>
+        <b>{screen?.bottom ?? `${tl.format(total)} TL`}</b>
+      </div>
+      {running ? (
+        <ol className="reg-tape" aria-label="Simülasyon fişi">
+          {tape!.slice(0, shown).map((s, i) => (
+            <li key={i}><span>{s.at}</span><span>{s.name} ×{s.qty}</span><b>{tl.format(s.amount)}</b></li>
+          ))}
+        </ol>
+      ) : (
+        <div className="reg-keys">
+          {p.products.map((x) => (
+            <button key={x.id} className="reg-key" onClick={() => add(x.id, 1)} aria-label={`${x.name}, ${tl.format(x.price)} TL, sepete ekle`}>
+              <span>{x.name}</span>
+              <small>{tl.format(x.price)} TL</small>
+              {cart[x.id] ? <i aria-hidden="true">{cart[x.id]}</i> : null}
+            </button>
+          ))}
+        </div>
+      )}
+      {!running && items.length > 0 && (
+        <ul className="reg-cart">
+          {items.map((x) => (
+            <li key={x.id}>
+              <span>{x.name}</span>
+              <button className="icon-btn" aria-label={`${x.name} bir azalt`} onClick={() => add(x.id, -1)}>−</button>
+              <b>{cart[x.id]}</b>
+              <button className="icon-btn" aria-label={`${x.name} bir artır`} onClick={() => add(x.id, 1)}>+</button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="reg-actions">
+        {running ? (
+          <button className="btn" onClick={() => { setTape(null); setScreen({ top: "DURDURULDU", bottom: "Hiçbir şey kaydedilmedi" }); }}>Durdur</button>
+        ) : (
+          <>
+            <button className="btn btn-leaf" disabled={!items.length} onClick={save}>Satışı kaydet</button>
+            {items.length > 0 && <button className="btn btn-quiet" onClick={() => setCart({})}>Temizle</button>}
+          </>
+        )}
+      </div>
+      {!running && (
+        <div className="reg-extra">
+          <button className="btn btn-quiet" onClick={simulate} title="Örnek satışlarla bir iş gününü birkaç saniyede oynatır; sonunda satışlar tabloya yazılır">Bir günü canlandır</button>
+          <label className="btn btn-quiet" title="Yazar kasa ya da POS programından dışa aktarılan CSV dosyası">
+            POS dosyası (CSV)
+            <input type="file" accept=".csv,text/csv,.txt" className="visually-hidden" onChange={importCsv} aria-label="POS dosyası yükle (CSV)" />
+          </label>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function BlockBody({ c, spec, edit }: { c: CanvasComponent; spec: CanvasSpec; edit: Edit }) {
   const save = (field: string, label: string) => (v: string) => edit([{ op: "update", id: c.id, props: { [field]: v } }], `${label} düzenlendi`);
   switch (c.type) {
@@ -377,6 +503,7 @@ export function BlockBody({ c, spec, edit }: { c: CanvasComponent; spec: CanvasS
     case "chart": return <Chart p={c.props} spec={spec} />;
     case "divider": return <hr className="divider" />;
     case "countdown": return <Countdown p={c.props} />;
+    case "register": return <Register c={c} spec={spec} edit={edit} />;
     case "clock": return <Clock p={c.props} />;
     case "weather": return <Weather p={c.props} />;
     case "link": return <LinkBox p={c.props} />;

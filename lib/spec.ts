@@ -33,6 +33,16 @@ export interface ComponentPropsMap {
   weather: { city: string; latitude?: number; longitude?: number };
   /** Dış bağlantı (yalnızca http/https). */
   link: { title: string; url: string; note: string };
+  /** Kasa: ürün düğmeleri ve sepet; satış bağlı tabloya satır olarak yazılır. */
+  register: {
+    title: string;
+    tableId: string;
+    productColumn: string;
+    qtyColumn?: string;
+    amountColumn: string;
+    dateColumn?: string;
+    products: { id: string; name: string; price: number }[];
+  };
 }
 
 /** Izgara konumu: 12 sütunlu tuvalde x,y (sütun/satır), w,h (genişlik/yükseklik). */
@@ -42,7 +52,7 @@ export const GRID_COLS = 12;
 export type ComponentType = keyof ComponentPropsMap;
 export const COMPONENT_TYPES = [
   "heading", "text", "note", "checklist", "table", "form", "stat", "chart", "divider",
-  "countdown", "clock", "weather", "link",
+  "countdown", "clock", "weather", "link", "register",
 ] as const satisfies readonly ComponentType[];
 
 export type CanvasComponent = {
@@ -64,6 +74,7 @@ export const SIZES: Record<ComponentType, { w: number; h: number; minW: number; 
   clock: { w: 3, h: 2, minW: 2, minH: 2 },
   weather: { w: 4, h: 3, minW: 3, minH: 2 },
   link: { w: 3, h: 2, minW: 2, minH: 1 },
+  register: { w: 4, h: 9, minW: 3, minH: 6 },
 };
 
 /** Tuvalin boya rengi (paletten seçilir). Grafik, özet çubuğu, başlık fırça çizgisi bu rengi kullanır. */
@@ -92,7 +103,7 @@ export type Op =
 export const TYPE_LABELS: Record<ComponentType, string> = {
   heading: "başlık", text: "metin", note: "not", checklist: "yapılacaklar listesi",
   table: "tablo", form: "form", stat: "özet sayı", chart: "grafik", divider: "ayraç",
-  countdown: "geri sayım", clock: "saat", weather: "hava durumu", link: "bağlantı",
+  countdown: "geri sayım", clock: "saat", weather: "hava durumu", link: "bağlantı", register: "kasa",
 };
 
 /** afterId olarak verilirse bileşen sayfanın en başına eklenir. */
@@ -222,6 +233,30 @@ function normProps<K extends ComponentType>(type: K, raw: unknown, prev?: Compon
       const url = safeUrl(p.url);
       if (!url) throw new OpError("Bağlantı yalnızca http:// ya da https:// ile başlayan bir adres olabilir.");
       return { title: str(p.title, new URL(url).hostname, 80), url, note: str(p.note, "", 200) } as ComponentPropsMap[K];
+    }
+    case "register": {
+      const seen = new Set<string>();
+      const products = (Array.isArray(p.products) ? p.products : []).slice(0, 24).flatMap((raw, i) => {
+        const o = obj(raw);
+        const name = str(o.name ?? o.label, "", 40).trim();
+        const price = num(o.price);
+        if (!name || price === undefined || price < 0 || price > 1_000_000) return [];
+        let id = str(o.id, "", 20) || `p${i + 1}`;
+        while (seen.has(id)) id += "_";
+        seen.add(id);
+        return [{ id, name, price: Math.round(price * 100) / 100 }];
+      });
+      if (!products.length) throw new OpError("Kasada en az bir ürün ve fiyatı olmalı.");
+      const out: ComponentPropsMap["register"] = {
+        title: str(p.title, "Kasa", 60),
+        tableId: str(p.tableId, ""),
+        productColumn: str(p.productColumn, ""),
+        amountColumn: str(p.amountColumn, ""),
+        products,
+      };
+      if (p.qtyColumn) out.qtyColumn = str(p.qtyColumn);
+      if (p.dateColumn) out.dateColumn = str(p.dateColumn);
+      return out as ComponentPropsMap[K];
     }
   }
   throw new Error(`Bilinmeyen bileşen türü: ${String(type)}`);
@@ -372,7 +407,7 @@ function applyStructural(spec: CanvasSpec, op: Exclude<Op, { op: "theme" }>): Ca
 }
 
 function checkRefs(comp: CanvasComponent, all: CanvasComponent[]) {
-  if (comp.type !== "form" && comp.type !== "chart" && comp.type !== "stat") return;
+  if (comp.type !== "form" && comp.type !== "chart" && comp.type !== "stat" && comp.type !== "register") return;
   const tableId = comp.props.tableId;
   if (!tableId) {
     if (comp.type === "stat") return; // sabit değerli özet
@@ -384,6 +419,13 @@ function checkRefs(comp: CanvasComponent, all: CanvasComponent[]) {
   if (comp.type === "chart") {
     if (!keys.includes(comp.props.labelColumn) || !keys.includes(comp.props.valueColumn))
       throw new OpError(`Grafik sütunları tabloda yok. Geçerli sütunlar: ${keys.join(", ")}`);
+  }
+  if (comp.type === "register") {
+    const col = (k: string | undefined) => (k ? t.props.columns.find((c) => c.key === k) : undefined);
+    const prod = col(comp.props.productColumn), amt = col(comp.props.amountColumn);
+    if (!prod || !amt || amt.type !== "number") throw new OpError(`Kasanın ürün ve tutar sütunları tabloda olmalı (tutar sayı). Geçerli sütunlar: ${keys.join(", ")}`);
+    if (comp.props.qtyColumn && col(comp.props.qtyColumn)?.type !== "number") throw new OpError("Kasanın adet sütunu tabloda sayı türünde olmalı.");
+    if (comp.props.dateColumn && col(comp.props.dateColumn)?.type !== "date") throw new OpError("Kasanın tarih sütunu tabloda tarih türünde olmalı.");
   }
   if (comp.type === "stat" && comp.props.column && !keys.includes(comp.props.column))
     throw new OpError(`Özet sütunu tabloda yok. Geçerli sütunlar: ${keys.join(", ")}`);

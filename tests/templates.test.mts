@@ -48,7 +48,7 @@ test("şablonlar: önizleme olarak gelir, Evet ile tek seferde saklanır (Z4)", 
   assert.equal(s1.spec.components.length, 0, "onaydan önce tuval boş kalır");
   assert.match(s1.messages.at(-1)!.text, /Saklayayım mı\?/);
   const s2 = await svc.respondToProposal(uid, p.id, "accept");
-  assert.equal(s2.spec.components.length, 6);
+  assert.equal(s2.spec.components.length, 7);
 });
 
 test("şablon üzerinde sohbetle düzenleme: limit ve yeni sütun", async () => {

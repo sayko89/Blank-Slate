@@ -23,14 +23,14 @@ export const TEMPLATES: Template[] = [
   {
     id: "kafe",
     name: "Kafe",
-    blurb: "Günlük satışlar, ciro, stok ve açılış listesi",
+    blurb: "Kasa, günlük satışlar, ciro, stok ve açılış listesi",
     match: /kafe|kahveci|kahve dükkan|cafe|pastane|fırın/u,
     build(now = new Date()) {
       const sales = newId("tbl"), stock = newId("tbl");
       return [
         { op: "add", type: "heading", layout: L(0, 0, 12, 2), props: { text: "Kafe paneli", level: 1 } },
         {
-          op: "add", id: sales, type: "table", layout: L(0, 2, 7, 6),
+          op: "add", id: sales, type: "table", layout: L(4, 2, 8, 6),
           props: {
             title: "Bugünkü satışlar",
             columns: [
@@ -46,10 +46,21 @@ export const TEMPLATES: Template[] = [
             ],
           },
         },
-        { op: "add", type: "stat", layout: L(7, 2, 5, 2), props: { label: "Günün cirosu", tableId: sales, column: "tutar", agg: "sum", unit: "TL", limit: 12000 } },
-        { op: "add", type: "chart", layout: L(7, 4, 5, 4), props: { title: "Ürünlere göre satış", tableId: sales, labelColumn: "urun", valueColumn: "tutar" } },
         {
-          op: "add", id: stock, type: "table", layout: L(0, 8, 7, 5),
+          op: "add", type: "register", layout: L(0, 2, 4, 10),
+          props: {
+            title: "Kasa", tableId: sales, productColumn: "urun", qtyColumn: "adet", amountColumn: "tutar",
+            products: [
+              { id: "p1", name: "Filtre kahve", price: 90 }, { id: "p2", name: "Latte", price: 115 },
+              { id: "p3", name: "Çay", price: 25 }, { id: "p4", name: "Kurabiye", price: 60 },
+              { id: "p5", name: "Su", price: 20 }, { id: "p6", name: "Sandviç", price: 140 },
+            ],
+          },
+        },
+        { op: "add", type: "stat", layout: L(4, 8, 4, 4), props: { label: "Günün cirosu", tableId: sales, column: "tutar", agg: "sum", unit: "TL", limit: 12000 } },
+        { op: "add", type: "chart", layout: L(8, 8, 4, 4), props: { title: "Ürünlere göre satış", tableId: sales, labelColumn: "urun", valueColumn: "tutar" } },
+        {
+          op: "add", id: stock, type: "table", layout: L(0, 12, 7, 5),
           props: {
             title: "Stok",
             columns: [
@@ -64,7 +75,7 @@ export const TEMPLATES: Template[] = [
             ],
           },
         },
-        { op: "add", type: "checklist", layout: L(7, 8, 5, 5), props: { title: "Açılış kontrolü", items: [item("Makineyi ısıt ve kalibre et"), item("Kasayı say"), item("Vitrini doldur"), item("Süt ve şurupları kontrol et")] } },
+        { op: "add", type: "checklist", layout: L(7, 12, 5, 5), props: { title: "Açılış kontrolü", items: [item("Makineyi ısıt ve kalibre et"), item("Kasayı say"), item("Vitrini doldur"), item("Süt ve şurupları kontrol et")] } },
       ];
     },
   },

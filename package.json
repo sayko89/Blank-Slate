@@ -7,7 +7,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "test": "tsx --test tests/core.test.mts tests/golden.test.mts tests/templates.test.mts tests/a2ui.test.mts tests/share.test.mts",
+    "test": "tsx --test tests/core.test.mts tests/golden.test.mts tests/templates.test.mts tests/a2ui.test.mts tests/share.test.mts tests/pos.test.mts",
     "a2ui:catalog": "tsx scripts/gen-a2ui-catalog.mts",
     "golden:llm": "tsx scripts/golden-llm.mts"
   },

@@ -24,7 +24,7 @@ export const CATALOG_ID = "https://blankstate-eta.vercel.app/a2ui/catalog.json";
 export const A2UI_NAMES: Record<ComponentType, string> = {
   heading: "Heading", text: "Paragraph", note: "Note", checklist: "Checklist", table: "DataTable",
   form: "EntryForm", stat: "Stat", chart: "BarChart", divider: "Divider", countdown: "Countdown",
-  clock: "Clock", weather: "Weather", link: "LinkCard",
+  clock: "Clock", weather: "Weather", link: "LinkCard", register: "CashRegister",
 };
 const FROM_NAME = Object.fromEntries(Object.entries(A2UI_NAMES).map(([k, v]) => [v, k])) as Record<string, ComponentType>;
 
@@ -56,6 +56,10 @@ function toComponent(c: CanvasComponent, data: { tables: Record<string, unknown>
       return { ...base, title: c.props.title, table: c.props.tableId, submitLabel: c.props.submitLabel };
     case "chart":
       return { ...base, title: c.props.title, table: c.props.tableId, labelColumn: c.props.labelColumn, valueColumn: c.props.valueColumn };
+    case "register": {
+      const { tableId, ...rest } = c.props;
+      return { ...base, ...rest, table: tableId };
+    }
     case "stat": {
       const { tableId, agg, ...rest } = c.props;
       return { ...base, ...rest, ...(tableId ? { table: tableId } : {}), ...(agg ? { aggregate: agg } : {}) };
@@ -217,7 +221,7 @@ export function a2uiCatalog() {
     protocolVersion: A2UI_VERSION,
     title: "Blank State kataloğu",
     description: "Kullanıcının niyetinden kurulan, 12 sütunlu ızgaraya sabitlenen tuval kutuları.",
-    instructions: "Kök bileşen Board'dur (id: root). Her kutu layout {x,y,w,h} ile 12 sütunlu ızgaraya yerleşir. Tablo satırları ve liste maddeleri veri modelinde tutulur ve @path ile bağlanır. Grafik, özet ve form bir DataTable'a id ile bağlanır.",
+    instructions: "Kök bileşen Board'dur (id: root). Her kutu layout {x,y,w,h} ile 12 sütunlu ızgaraya yerleşir. Tablo satırları ve liste maddeleri veri modelinde tutulur ve @path ile bağlanır. Grafik, özet, form ve kasa bir DataTable'a id ile bağlanır.",
     components: {
       Board: comp("Board", "Tuvalin kendisi: çocuklarını 12 sütunlu ızgarada çizer.", {
         columns: { const: 12 }, children: { type: "array", items: str },
@@ -244,6 +248,10 @@ export function a2uiCatalog() {
       Countdown: comp("Countdown", "Hedef tarihe geri sayım", { title: str, target: { type: "string", format: "date-time" }, start: { type: "string", format: "date-time" }, showProgress: bool }, ["target"]),
       Clock: comp("Clock", "Bir saat dilimindeki saat", { title: str, timeZone: str }, ["timeZone"]),
       Weather: comp("Weather", "Open-Meteo ile anlık hava durumu", { city: str, latitude: num, longitude: num }, ["city"]),
+      CashRegister: comp("CashRegister", "Kasa: ürün düğmeleri ve sepet; satış bağlı DataTable'a satır olarak yazılır", {
+        title: str, table: str, productColumn: str, qtyColumn: str, amountColumn: str, dateColumn: str,
+        products: { type: "array", maxItems: 24, items: { type: "object", properties: { id: str, name: str, price: { type: "number", minimum: 0 } }, required: ["name", "price"] } },
+      }, ["table", "productColumn", "amountColumn", "products"]),
       LinkCard: comp("LinkCard", "Dış bağlantı (yalnızca http/https)", { title: str, url: { type: "string", format: "uri", pattern: "^https?://" }, note: str }, ["url"]),
     },
     $defs: {

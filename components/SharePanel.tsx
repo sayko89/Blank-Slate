@@ -5,8 +5,9 @@ import type { CanvasSpec } from "@/lib/spec";
 import { CATALOG_ID, toA2UIJsonl } from "@/lib/a2ui";
 import { STATIC } from "@/lib/api";
 
-export default function SharePanel({ spec, token, busy, setShare }: {
+export default function SharePanel({ spec, token, busy, setShare, importA2UI }: {
   spec: CanvasSpec; token: string | null; busy: boolean; setShare: (on: boolean) => void;
+  importA2UI: (content: string, name: string) => void;
 }) {
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -25,6 +26,17 @@ export default function SharePanel({ spec, token, busy, setShare }: {
 
   const copy = async () => {
     try { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 1600); } catch { /* panoya erişim yoksa kullanıcı alandan kopyalar */ }
+  };
+
+  const [fileError, setFileError] = useState("");
+  const pick = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = ""; // aynı dosya tekrar seçilebilsin
+    if (!file) return;
+    if (file.size > 512 * 1024) { setFileError("Dosya 512 KB'tan büyük."); return; }
+    setFileError("");
+    importA2UI(await file.text(), file.name);
+    setOpen(false); // önizleme tuvalde görünsün
   };
 
   const download = () => {
@@ -62,9 +74,17 @@ export default function SharePanel({ spec, token, busy, setShare }: {
             )}
           </section>
           <section>
-            <h3>A2UI olarak dışa aktar</h3>
-            <p>Tuvali açık <a href="https://a2ui.org" target="_blank" rel="noopener noreferrer">A2UI 1.0</a> standardındaki mesajlar olarak indir. Kutular <a href={CATALOG_ID} target="_blank" rel="noopener noreferrer">Blank State kataloğuna</a> göre tanımlıdır.</p>
-            <button className="btn" onClick={download} disabled={spec.components.length === 0}>A2UI dosyasını indir (.jsonl)</button>
+            <h3>A2UI ile dışa ve içe aktar</h3>
+            <p>Tuvali açık <a href="https://a2ui.org" target="_blank" rel="noopener noreferrer">A2UI 1.0</a> standardındaki mesajlar olarak indir ya da bir A2UI dosyasından kutu ekle. Kutular <a href={CATALOG_ID} target="_blank" rel="noopener noreferrer">Blank State kataloğuna</a> göre tanımlıdır.</p>
+            <div className="share-actions">
+              <button className="btn" onClick={download} disabled={spec.components.length === 0}>A2UI dosyasını indir (.jsonl)</button>
+              <label className={`btn ${busy ? "is-disabled" : ""}`}>
+                A2UI dosyasından yükle
+                <input type="file" accept=".jsonl,.json,application/json,application/jsonl" className="visually-hidden" disabled={busy} onChange={pick} aria-label="A2UI dosyasından yükle" />
+              </label>
+            </div>
+            <p className="share-hint">Yüklenen kutular hemen kaydedilmez: önce tuvalde önizlenir, Evet dersen eklenir.</p>
+            {fileError && <p className="share-error" role="alert">{fileError}</p>}
           </section>
         </div>
       )}

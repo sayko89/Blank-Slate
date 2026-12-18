@@ -26,6 +26,7 @@ const CATALOG = `Kutu kataloğu (type → props):
 - table: { title, columns: [{ key, label, type: "text"|"number"|"date" }], rows: [] }
 - chart: { title, tableId, labelColumn, valueColumn }  — var olan bir tablodan
 - stat: { label, tableId, column, agg: "sum"|"count"|"avg", unit, limit }
+- register: { title, tableId, productColumn, qtyColumn, amountColumn, products: [{ name, price }] }  — kasa; satışları var olan bir tabloya yazar (tutar sütunu sayı)
 - heading: { text, level: 1|2 }
 - text: { text }`;
 
