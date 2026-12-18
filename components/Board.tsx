@@ -57,7 +57,7 @@ function previewOf(spec: CanvasSpec, p: Proposal | null) {
 type Drag = { id: string; mode: "move" | "resize"; startX: number; startY: number; base: Layout; cur: Layout };
 
 export default function Board({
-  spec, proposal, busy, fresh, edit, respond, empty,
+  spec, proposal, busy, fresh, edit, respond, empty, readOnly = false,
 }: {
   spec: CanvasSpec;
   proposal: Proposal | null;
@@ -66,6 +66,8 @@ export default function Board({
   edit: Edit;
   respond: (id: string, a: "accept" | "dismiss") => void;
   empty: React.ReactNode;
+  /** Paylaşım sayfası: taşıma, boyutlandırma ve düzenleme kapalı. */
+  readOnly?: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const g = useGeometry(ref);
@@ -91,7 +93,7 @@ export default function Board({
   const toCells = (dx: number, dy: number) => ({ cx: Math.round(dx / (g.colW + GAP)), cy: Math.round(dy / (ROW_H + GAP)) });
 
   const onPointerDown = (e: React.PointerEvent, c: CanvasComponent, mode: Drag["mode"]) => {
-    if (busy || narrow || pv || e.button !== 0) return;
+    if (readOnly || busy || narrow || pv || e.button !== 0) return;
     e.preventDefault();
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     setDrag({ id: c.id, mode, startX: e.clientX, startY: e.clientY, base: c.layout!, cur: c.layout! });
@@ -126,7 +128,7 @@ export default function Board({
   return (
     <div
       ref={ref}
-      className={`board ${narrow ? "is-narrow" : ""} ${drag ? "is-dragging" : ""}`}
+      className={`board ${narrow ? "is-narrow" : ""} ${drag ? "is-dragging" : ""} ${readOnly ? "is-readonly" : ""}`}
       style={narrow ? undefined : { height, ["--row" as string]: `${ROW_H}px`, ["--gap" as string]: `${GAP}px`, ["--colw" as string]: `${g.colW}px` }}
       data-colw={g.colW}
       onPointerMove={onPointerMove}
@@ -149,7 +151,8 @@ export default function Board({
             style={style}
             aria-label={`${TYPE_LABELS[c.type]}${title ? `: ${title}` : ""}`}
           >
-            {!isPreview && (
+            {readOnly && <header className="box-bar"><span className="box-grip is-static">{TYPE_LABELS[c.type]}</span></header>}
+            {!isPreview && !readOnly && (
               <header className="box-bar">
                 <span
                   className="box-grip"
@@ -167,10 +170,11 @@ export default function Board({
                 </span>
               </header>
             )}
-            <div className="box-body">
-              <BlockBody c={c} spec={shown} edit={isPreview ? () => {} : edit} />
+            {/* Salt okunur sayfada kutuların içi tıklanamaz (bağlantı kutusu hariç); saat ve geri sayım yine çalışır. */}
+            <div className="box-body" inert={readOnly && c.type !== "link" ? true : undefined}>
+              <BlockBody c={c} spec={shown} edit={isPreview || readOnly ? () => {} : edit} />
             </div>
-            {!isPreview && !narrow && (
+            {!isPreview && !narrow && !readOnly && (
               <span className="box-resize" title="Sürükleyerek boyutlandır" aria-hidden="true" onPointerDown={(e) => onPointerDown(e, c, "resize")} />
             )}
           </section>

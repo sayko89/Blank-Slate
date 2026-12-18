@@ -49,7 +49,9 @@ jobs:
         env:
           SHOTS: e2e/shots/
           BLANK_STATE_URL: http://localhost:3123
-        run: python e2e/odev.py
+        run: |
+          python e2e/odev.py
+          python e2e/yol_haritasi.py
 
       - name: Ekran görüntüsü (snapshot) testi
         env:
@@ -57,8 +59,6 @@ jobs:
           BLANK_STATE_URL: http://localhost:3123
         run: |
           pip install pillow
-          # 1. çalıştırma referansı üretir (repoda yoksa), 2. çalıştırma yeni bir hesapla çizip karşılaştırır.
-          python e2e/snapshot.py
           python e2e/snapshot.py
           cp e2e/baseline/tuval.png e2e/shots/referans-tuval.png
 

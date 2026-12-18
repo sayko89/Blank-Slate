@@ -54,4 +54,13 @@ export class FileStore implements Store {
   async saveCanvas(state: CanvasState) {
     await writeJson(this.canvasFile(state.userId), { ...state, updatedAt: new Date().toISOString() });
   }
+  async findCanvasByShare(token: string) {
+    const dir = path.join(dataDir(), "canvas");
+    const files = await fs.readdir(dir).catch(() => [] as string[]);
+    for (const f of files) {
+      const st = await readJson<CanvasState | null>(path.join(dir, f), null);
+      if (st?.share?.token === token) return st;
+    }
+    return null;
+  }
 }
