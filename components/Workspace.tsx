@@ -4,17 +4,19 @@ import type { PublicState } from "@/lib/service";
 import type { PublicUser } from "@/lib/types";
 import type { Op } from "@/lib/spec";
 import { ACCENTS, TYPE_LABELS, type ComponentType } from "@/lib/spec";
-import { BlockBody, Ghost } from "./blocks";
+import Board from "./Board";
 import { Easel, Ledge, Palette, StockBox } from "./Atelier";
 import Sprout from "./Sprout";
 import { api, href, STATIC } from "@/lib/api";
 import { shouldAutoStart, useTour } from "./Tour";
 
 const STARTERS = [
-  "Aylık harcamalarımı takip etmek istiyorum",
-  "Kuaför salonumun randevularını yönetmek istiyorum",
-  "Bu haftanın yapılacakları: rapor yaz, faturayı öde, spora git",
+  "Final sınavıma geri sayım koy: 15 Ocak 09:00",
+  "İstanbul hava durumu",
+  "Bugünkü yapılacaklarım: rapor yaz, faturayı öde, spora git",
 ];
+
+const MODE_LABEL: Record<string, string> = { gemini: "Gemini Flash", openrouter: "OpenRouter", claude: "Claude", demo: "Kural motoru" };
 
 const timeFmt = new Intl.DateTimeFormat("tr-TR", { hour: "2-digit", minute: "2-digit", day: "numeric", month: "short" });
 
@@ -93,16 +95,8 @@ export default function Workspace({ initial, user }: { initial: PublicState; use
   const edit = (ops: Op[], reason: string) => call("/api/canvas/edit", { ops, reason });
   const respond = (id: string, action: "accept" | "dismiss") => call("/api/proposals", { id, action });
 
-  // Önerileri sayfada ilgili bileşenin altına yerleştir; bağı olmayanlar en sona.
-  const ghostsByAnchor = useMemo(() => {
-    const ids = new Set(S.spec.components.map((c) => c.id));
-    const map = new Map<string, typeof state.proposals>();
-    for (const p of S.proposals) {
-      const key = p.anchorId && ids.has(p.anchorId) ? p.anchorId : "__end__";
-      map.set(key, [...(map.get(key) ?? []), p]);
-    }
-    return map;
-  }, [S.proposals, S.spec]);
+  // Tuvalde yalnızca kullanıcının kendi isteğinden doğan değişiklik önizlenir; ek öneriler sohbette kalır.
+  const preview = [...S.proposals].reverse().find((p) => p.source === "intent") ?? null;
 
   const pendingIds = new Set(S.proposals.map((p) => p.id));
   const empty = S.spec.components.length === 0;
@@ -114,8 +108,8 @@ export default function Workspace({ initial, user }: { initial: PublicState; use
     <div className="app">
       <header className="topbar">
         <div className="brand"><Sprout /> Blank State</div>
-        <span className="mode-pill" title={STATIC ? "GitHub Pages demosu: veriler yalnızca bu tarayıcıda saklanır, kural tabanlı demo ajanı çalışır" : S.mode === "demo" ? "API anahtarı yok: kural tabanlı demo ajanı çalışıyor" : "Claude ile çalışıyor"}>
-          {STATIC ? "Tarayıcı demosu" : S.mode === "demo" ? "Demo modu" : "Claude"}
+        <span className="mode-pill" title={STATIC ? "GitHub Pages demosu: veriler yalnızca bu tarayıcıda saklanır, kural tabanlı niyet motoru çalışır" : S.mode === "demo" ? "LLM anahtarı tanımlı değil: kural tabanlı niyet motoru çalışıyor" : `${MODE_LABEL[S.mode]} ile çalışıyor; yanıt vermezse kural motoruna geçer`}>
+          {STATIC ? "Tarayıcı demosu" : MODE_LABEL[S.mode]}
         </span>
         <button className="btn btn-quiet how-top" onClick={() => tour.start()} disabled={tour.active}>Nasıl çalışır?</button>
         <div className="spacer" />
@@ -145,29 +139,24 @@ export default function Workspace({ initial, user }: { initial: PublicState; use
               <p className="ledge-notice" role="status">{notice}</p>
             </>}
           >
-            {empty && (
-              <div className="canvas-empty">
-                <h1>Bu tuval boş.</h1>
-                <p>Ne lazım olduğunu sohbete yaz ya da aşağıdaki raftan bir parça seç. Tuval ihtiyacına göre şekillenir ve her adımda sana bir sonrakini önerir.</p>
-                <div className="starters">
-                  {STARTERS.map((s) => <button key={s} className="starter" disabled={busy} onClick={() => send(s)}>{s}</button>)}
-                </div>
-                <button className="btn how" onClick={() => tour.start()}>Nasıl çalıştığını 30 saniyede izle</button>
-              </div>
-            )}
-            {S.spec.components.map((c) => (
-              <div key={c.id} id={`blk-${c.id}`}>
-                <section className={`block ${fresh.has(c.id) ? "is-new" : ""}`} aria-label={TYPE_LABELS[c.type]}>
-                  <div className="block-tools">
-                    <button className="icon-btn" title="Kaldır" aria-label={`${TYPE_LABELS[c.type]} bileşenini kaldır`} disabled={busy}
-                      onClick={() => edit([{ op: "remove", id: c.id }], `${TYPE_LABELS[c.type]} kaldırıldı`)}>×</button>
+            <Board
+              spec={S.spec}
+              proposal={preview}
+              busy={busy}
+              fresh={fresh}
+              edit={edit}
+              respond={respond}
+              empty={
+                <div className="canvas-empty">
+                  <h1>Bu tuval boş.</h1>
+                  <p>Ne istediğini sohbete yaz: “Final sınavıma geri sayım koy”, “İstanbul hava durumu”, “Bugünkü yapılacaklarım”. Ya da aşağıdaki raftan bir tüpü tuvale sürükle.</p>
+                  <div className="starters">
+                    {STARTERS.map((s) => <button key={s} className="starter" disabled={busy} onClick={() => send(s)}>{s}</button>)}
                   </div>
-                  <BlockBody c={c} spec={S.spec} edit={edit} />
-                </section>
-                {(ghostsByAnchor.get(c.id) ?? []).map((p) => <Ghost key={p.id} p={p} onRespond={respond} busy={busy} />)}
-              </div>
-            ))}
-            {(ghostsByAnchor.get("__end__") ?? []).map((p) => <Ghost key={p.id} p={p} onRespond={respond} busy={busy} />)}
+                  <button className="btn how" onClick={() => tour.start()}>Nasıl çalıştığını 30 saniyede izle</button>
+                </div>
+              }
+            />
           </Easel>
 
           <div className="stool">

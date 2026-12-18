@@ -45,15 +45,20 @@ jobs:
           pip install playwright
           python -m playwright install --with-deps chromium
 
-      - name: Uçtan uca senaryolar
+      - name: Uçtan uca ödev senaryosu (Z1–Z9)
         env:
           SHOTS: e2e/shots/
+          BLANK_STATE_URL: http://localhost:3123
+        run: python e2e/odev.py
+
+      - name: Ekran görüntüsü (snapshot) testi
+        env:
+          SHOTS: e2e/shots/
+          BLANK_STATE_URL: http://localhost:3123
         run: |
-          python e2e/senaryo1.py
-          python e2e/senaryo2.py
-          python e2e/senaryo3.py
-          python e2e/senaryo4.py
-          python e2e/senaryo5.py
+          pip install pillow
+          python e2e/snapshot.py
+          cp e2e/baseline/tuval.png e2e/shots/referans-tuval.png
 
       - name: Özet
         if: always()
@@ -61,7 +66,7 @@ jobs:
           {
             echo "## Blank State test sonuçları"
             echo ""
-            echo "- Birim testleri, üretim derlemesi ve 5 uçtan uca senaryo çalıştırıldı."
+            echo "- Birim + altın set testleri, üretim derlemesi, Z1–Z9 uçtan uca senaryosu ve snapshot testi çalıştırıldı."
             echo "- Ekran görüntüleri bu çalıştırmanın **Artifacts** bölümünde: \`ekran-goruntuleri\`."
             echo "- Uygulamayı tarayıcıda denemek için: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/"
           } >> "$GITHUB_STEP_SUMMARY"

@@ -1,13 +1,14 @@
 "use client";
 // Atölye: şövale + tuval + raf (boya tüpleri) + tabure (palet ve stok kutusu).
 import { useRef, useState, type ReactNode } from "react";
-import { ACCENTS, computeStat, START, TYPE_LABELS, type Accent, type CanvasComponent, type CanvasSpec } from "@/lib/spec";
+import { ACCENTS, computeStat, GRID_COLS, SIZES, TYPE_LABELS, type ComponentType, type Accent, type CanvasComponent, type CanvasSpec } from "@/lib/spec";
 import { PARTS } from "@/lib/parts";
 import type { Op } from "@/lib/spec";
 
 const nf = new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 1 });
 const BAND: Record<string, string> = Object.fromEntries(PARTS.map((p) => [p.type, p.band]));
 BAND.divider = "#8a8f98";
+BAND.countdown ??= "#c84b73"; BAND.clock ??= "#23262b"; BAND.weather ??= "#17807e"; BAND.link ??= "#1f4e9c";
 
 export function Easel({ accent, children, ledge }: { accent: Accent; children: ReactNode; ledge: ReactNode }) {
   return (
@@ -28,25 +29,25 @@ export function Easel({ accent, children, ledge }: { accent: Accent; children: R
 
 // ---------- sürükle-bırak: tüpü tuvalde istenen yere bırak ----------
 
-interface DragState { label: string; band: string; x: number; y: number; over: boolean; lineY: number; lineX: number; lineW: number; afterId: string }
+interface DragState { label: string; band: string; x: number; y: number; over: boolean; cell: { left: number; top: number; width: number; height: number }; layout: { x: number; y: number } }
 
-/** İmlecin altındaki bırakma yerini hesaplar: hangi bileşenin altına eklenecek ve çizginin konumu. */
-function dropSlot(x: number, y: number) {
-  const canvas = document.querySelector(".canvas") as HTMLElement | null;
-  if (!canvas) return null;
-  const c = canvas.getBoundingClientRect();
-  const over = x >= c.left && x <= c.right && y >= c.top - 20 && y <= c.bottom + 20;
-  const blocks = Array.from(canvas.querySelectorAll<HTMLElement>(':scope > [id^="blk-"]'));
-  let idx = 0;
-  for (const b of blocks) {
-    const r = b.firstElementChild!.getBoundingClientRect();
-    if (y > r.top + r.height / 2) idx++;
-  }
-  const prev = blocks[idx - 1];
-  const lineY = idx === 0
-    ? (blocks[0] ? blocks[0].getBoundingClientRect().top - 10 : c.top + 48)
-    : prev.getBoundingClientRect().bottom + 2;
-  return { over, lineY, lineX: c.left + 40, lineW: c.width - 80, afterId: prev ? prev.id.slice(4) : START };
+const ROW_H = 56, GAP = 12;
+
+/** İmlecin altındaki ızgara hücresini bulur: kutu bırakılınca sol üst köşesi oraya oturur. */
+function dropSlot(px: number, py: number, type: ComponentType) {
+  const board = document.querySelector(".board") as HTMLElement | null;
+  if (!board) return null;
+  const r = board.getBoundingClientRect();
+  const colW = Number(board.dataset.colw) || 50;
+  const sz = SIZES[type];
+  const over = px >= r.left && px <= r.right && py >= r.top - 20 && py <= r.bottom + 20;
+  const x = Math.min(GRID_COLS - sz.w, Math.max(0, Math.floor((px - r.left) / (colW + GAP)) - Math.floor(sz.w / 2)));
+  const y = Math.max(0, Math.floor((py - r.top) / (ROW_H + GAP)));
+  return {
+    over,
+    layout: { x, y },
+    cell: { left: r.left + x * (colW + GAP), top: r.top + y * (ROW_H + GAP), width: sz.w * colW + (sz.w - 1) * GAP, height: sz.h * ROW_H + (sz.h - 1) * GAP },
+  };
 }
 
 export function Ledge({ spec, busy, onAdd, notice }: {
@@ -72,10 +73,10 @@ export function Ledge({ spec, busy, onAdd, notice }: {
         {PARTS.map((p) => {
           const r = p.build(spec);
           const disabled = "disabled" in r;
-          const place = (afterId?: string) => {
+          const place = (layout?: { x: number; y: number }) => {
             if (busy) return;
             if ("disabled" in r) { notice(r.disabled); return; }
-            const op = afterId && r.op.op === "add" ? { ...r.op, afterId } : r.op;
+            const op = layout && r.op.op === "add" ? { ...r.op, afterId: undefined, layout } : r.op;
             onAdd(op, p.label);
           };
           return (
@@ -97,8 +98,8 @@ export function Ledge({ spec, busy, onAdd, notice }: {
                 if (!pr.moved && Math.hypot(e.clientX - pr.x, e.clientY - pr.y) < 8) return;
                 pr.moved = true;
                 autoScroll(e.clientY);
-                const slot = dropSlot(e.clientX, e.clientY);
-                setDrag({ label: p.label, band: p.band, x: e.clientX, y: e.clientY, over: !!slot?.over, lineY: slot?.lineY ?? 0, lineX: slot?.lineX ?? 0, lineW: slot?.lineW ?? 0, afterId: slot?.afterId ?? START });
+                const slot = dropSlot(e.clientX, e.clientY, p.type);
+                setDrag({ label: p.label, band: p.band, x: e.clientX, y: e.clientY, over: !!slot?.over, cell: slot?.cell ?? { left: 0, top: 0, width: 0, height: 0 }, layout: slot?.layout ?? { x: 0, y: 0 } });
               }}
               onPointerUp={(e) => {
                 const pr = press.current;
@@ -106,9 +107,9 @@ export function Ledge({ spec, busy, onAdd, notice }: {
                 if (!pr || !pr.moved) return; // sürüklenmediyse onClick çalışır
                 justDragged.current = true;
                 setTimeout(() => { justDragged.current = false; }, 0);
-                const slot = dropSlot(e.clientX, e.clientY);
+                const slot = dropSlot(e.clientX, e.clientY, p.type);
                 setDrag(null);
-                if (slot?.over) place(slot.afterId);
+                if (slot?.over) place(slot.layout);
                 else notice("Tüpü tuvalin üstüne bırakırsan eklenir.");
               }}
               onPointerCancel={() => { press.current = null; setDrag(null); }}
@@ -129,7 +130,7 @@ export function Ledge({ spec, busy, onAdd, notice }: {
       </div>
       {drag && (
         <>
-          {drag.over && <div className="drop-line" style={{ top: drag.lineY, left: drag.lineX, width: drag.lineW }} aria-hidden="true"><span>{drag.label} buraya eklenecek</span></div>}
+          {drag.over && <div className="drop-cell" style={drag.cell} aria-hidden="true"><span>{drag.label} buraya sabitlenecek</span></div>}
           <div className="drag-tube tube" style={{ ["--band" as string]: drag.band, left: drag.x, top: drag.y }} aria-hidden="true">
             <span className="tube-crimp" />
             <span className="tube-body"><span className="tube-band" /><span className="tube-label">{drag.label}<small>12 ml</small></span></span>
@@ -188,6 +189,10 @@ function detail(c: CanvasComponent, spec: CanvasSpec): string {
     case "heading": return c.props.text;
     case "note": case "text": return c.props.text ? c.props.text.slice(0, 40) : "boş";
     case "divider": return "";
+    case "countdown": return `${c.props.title} · ${new Date(c.props.target).toLocaleDateString("tr-TR")}`;
+    case "clock": return `${c.props.title} · ${c.props.timeZone}`;
+    case "weather": return c.props.city;
+    case "link": return c.props.title;
   }
 }
 

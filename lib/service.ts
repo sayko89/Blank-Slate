@@ -1,6 +1,6 @@
 // İş mantığı: sohbet, öneri kabul/ret, kullanıcı düzenlemesi, geri alma.
 // API route'ları yalnızca bu fonksiyonları çağırır.
-import { applyOp, describeOp, newId, OpError, type CanvasSpec, type Op } from "./spec";
+import { applyOp, describeOp, ensureLayouts, newId, OpError, TYPE_LABELS, type CanvasSpec, type Op } from "./spec";
 import { store, withLock } from "./store";
 import { getAgent, agentMode } from "./agent";
 import type { Agent } from "./agent/types";
@@ -46,8 +46,28 @@ function addProposals(state: CanvasState, drafts: Omit<Proposal, "id" | "created
   return ids.filter((id) => state.proposals.some((p) => p.id === id));
 }
 
+/** Önizleme başlığı: "Geri sayım · Final sınavı", "Hava durumu güncellenecek" gibi. */
+function summarize(ops: Op[], spec: CanvasSpec): string {
+  const parts = ops.map((o) => {
+    if (o.op === "add") {
+      const p = (o.props ?? {}) as Record<string, unknown>;
+      const name = String(p.title ?? p.text ?? p.city ?? p.label ?? "").slice(0, 40);
+      const label = TYPE_LABELS[o.type] ?? "kutu";
+      return `${label.charAt(0).toLocaleUpperCase("tr")}${label.slice(1)}${name ? ` · ${name}` : ""}`;
+    }
+    const c = spec.components.find((x) => "id" in o && x.id === o.id);
+    const label = c ? TYPE_LABELS[c.type] : "kutu";
+    if (o.op === "remove") return `${label} silinecek`;
+    if (o.op === "theme") return "Tuvalin rengi değişecek";
+    if (o.op === "move") return `${label} taşınacak`;
+    return `${label} güncellenecek`;
+  });
+  return parts.join(", ").slice(0, 120);
+}
+
 export async function getState(userId: string) {
-  return store.getCanvas(userId);
+  const st = await store.getCanvas(userId);
+  return { ...st, spec: ensureLayouts(st.spec) };
 }
 
 // Yalnızca mesajın tamamı kısa bir onay/ret ise öneriye cevap sayılır ("ekle: süt" sayılmaz).
@@ -86,23 +106,23 @@ export async function chat(userId: string, message: string, agent: Agent = getAg
       return state;
     }
 
+    // Z4: AI'ın ürettiği kutu doğrudan kaydedilmez; önce tuvalde önizleme olarak gösterilir
+    // ve "Saklayayım mı?" diye sorulur. Evet → kaydedilir, Hayır → kaybolur.
+    let drafts = out.proposals;
     if (out.changes.length) {
-      let spec = state.spec;
-      const lines: string[] = [];
+      const ops = out.changes.map((c) => (c.op.op === "add" && !c.op.id ? { ...c.op, id: newId() } : c.op));
       try {
-        for (const c of out.changes) {
-          const line = describeOp(c.op, spec);
-          spec = applyOp(spec, c.op);
-          lines.push(c.reason ? `${line}. ${c.reason}` : line);
-        }
-        commit(state, spec, text.length > 60 ? text.slice(0, 57) + "…" : text, "ai", lines);
+        ops.reduce(applyOp, state.spec); // şemaya ve tuvale uyuyor mu? (kaydetmeden dener)
+        drafts = [{ title: summarize(ops, state.spec), description: out.changes.map((c) => c.reason).filter(Boolean).join(" "), ops, source: "intent" as const }];
+        const q = ops.every((o) => o.op === "remove") ? "Silinsin mi?" : ops.some((o) => o.op === "add") ? "Saklayayım mı?" : "Değişikliği saklayayım mı?";
+        out.reply = `${out.reply} Önizlemesi tuvalde. ${q}`;
       } catch (e) {
         if (!(e instanceof OpError)) throw e;
-        out.reply = "Bu değişikliği uygulayamadım; isteğini biraz farklı anlatır mısın?";
-        out.proposals = [];
+        out.reply = `Bu isteği bir kutuya dönüştüremedim: ${e.message} Biraz farklı anlatır mısın?`;
+        drafts = [];
       }
     }
-    const proposalIds = addProposals(state, out.proposals);
+    const proposalIds = addProposals(state, drafts);
     pushMessage(state, { role: "assistant", text: out.reply, proposalIds });
     await store.saveCanvas(state);
     return state;
@@ -131,7 +151,7 @@ function acceptInto(state: CanvasState, proposalId: string) {
   const ids = addProposals(state, fresh);
   pushMessage(state, {
     role: "assistant",
-    text: fresh.length ? `Ekledim. Sıradaki adım için bir önerim var.` : "Ekledim.",
+    text: p.source === "intent" ? (fresh.length ? "Sakladım. Bir sonraki adım için bir önerim var." : "Sakladım. Kutuyu başlığından tutup taşıyabilir, köşesinden büyütebilirsin.") : (fresh.length ? "Ekledim. Sıradaki adım için bir önerim var." : "Ekledim."),
     proposalIds: ids,
   });
 }
@@ -143,7 +163,9 @@ function dismissInto(state: CanvasState, proposalId: string, viaChat = false) {
   if (t) state.profile.rejected[t] = (state.profile.rejected[t] ?? 0) + 1;
   state.proposals = state.proposals.filter((x) => x.id !== proposalId);
   state.log.push({ id: newId("l"), at: now(), actor: "user", text: `Öneri geçildi: ${p.title}` });
-  if (viaChat) pushMessage(state, { role: "assistant", text: "Tamam, eklemiyorum. Bunu hatırlayıp benzerlerini daha az önereceğim." });
+  if (viaChat || p.source === "intent") {
+    pushMessage(state, { role: "assistant", text: p.source === "intent" ? "Tamam, saklamadım. Başka nasıl olsun istersin?" : "Tamam, eklemiyorum. Bunu hatırlayıp benzerlerini daha az önereceğim." });
+  }
 }
 
 export async function respondToProposal(userId: string, proposalId: string, action: "accept" | "dismiss") {

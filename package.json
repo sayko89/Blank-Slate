@@ -7,7 +7,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "test": "tsx --test tests/core.test.mts"
+    "test": "tsx --test tests/core.test.mts tests/golden.test.mts",
+    "golden:llm": "tsx scripts/golden-llm.mts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.22.0",

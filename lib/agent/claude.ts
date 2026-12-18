@@ -1,7 +1,7 @@
 // Claude ile çalışan ajan. Model sayfayı doğrudan yazmaz: araç (tool) çağırır,
 // her çağrı spec.ts'te doğrulanır, hata olursa model hatayı görüp düzeltir.
 import Anthropic from "@anthropic-ai/sdk";
-import { ACCENTS, applyOp, newId, OpError, type Accent, type CanvasSpec, type ComponentType, type Op } from "../spec";
+import { ACCENTS, applyOp, COMPONENT_TYPES, newId, OpError, type Accent, type CanvasSpec, type ComponentType, type Op } from "../spec";
 import type { Agent, AgentInput, AgentOutput, AppliedChange, DraftProposal } from "./types";
 import { profileSummary } from "./profile";
 
@@ -19,6 +19,10 @@ Bileşen kataloğu (type → props):
 - stat: { label, tableId?, column?, agg?: "sum"|"count"|"avg", value?, unit?, limit? }  — tek bir özet sayı; limit aşılınca uyarı rengi alır
 - chart: { title, tableId, labelColumn, valueColumn }  — tablodan çubuk grafik (aynı etiketler toplanır)
 - divider: {}
+- countdown: { title, target: ISO tarih-saat (Türkiye saati +03:00), showProgress }
+- clock: { title, timeZone: IANA }
+- weather: { city }
+- link: { title, url (yalnızca https/http), note }
 Tuval rengi (set_color): ${Object.entries(ACCENTS).map(([k, v]) => `${k} (${v.label})`).join(", ")}. Şu anki: ${"${ACCENT}"}
 Sütun key'leri küçük harf, Türkçe karaktersiz (ör. "tutar", "kategori").`;
 
@@ -52,7 +56,7 @@ const tools: Anthropic.Tool[] = [
       type: "object",
       properties: {
         id: { type: "string", description: "İsteğe bağlı kısa kimlik, ör. 'harcamalar'. Aynı turda başka bileşenden referans vereceksen ver." },
-        type: { type: "string", enum: ["heading", "text", "note", "checklist", "table", "form", "stat", "chart", "divider"] },
+        type: { type: "string", enum: [...COMPONENT_TYPES] },
         props: { type: "object", description: "Katalogdaki şemaya uygun özellikler." },
         after_id: { type: "string", description: "Bu bileşenin hemen altına ekle. \"__start__\" verirsen en üste, boşsa sona eklenir." },
         reason: { type: "string", description: "Kullanıcıya karar günlüğünde gösterilecek tek cümlelik gerekçe." },

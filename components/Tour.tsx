@@ -1,6 +1,6 @@
 "use client";
 // "Nasıl çalışır?" simülasyonu: sahte bir imleç gerçek arayüzde dolaşır, sohbete yazar,
-// öneriyi kabul eder, raftan tüp seçer, paletten renk değiştirir. Kullanıcının kendi
+// önizlemeyi "Evet" ile saklar, kutuyu taşıyıp büyütür, raftan tüp seçer, paletten renk değiştirir. Kullanıcının kendi
 // verisine dokunmaz: tur boyunca ekranda geçici bir kopya gösterilir.
 import { useCallback, useEffect, useRef, useState } from "react";
 import { applyOp, applyOps, emptySpec, newId, type CanvasSpec } from "@/lib/spec";
@@ -10,7 +10,7 @@ import type { PublicState } from "@/lib/service";
 import type { ChatMessage, Proposal } from "@/lib/types";
 
 const SEEN = "blankstate:tour-seen";
-const REQUEST = "Aylık harcamalarımı takip etmek istiyorum";
+const REQUEST = "Final sınavıma geri sayım koy: 15 Ocak 09:00";
 
 type Rect = { x: number; y: number; w: number; h: number };
 interface Bubble { title: string; text: string; rect: Rect | null }
@@ -44,24 +44,27 @@ async function buildFrames(base: PublicState) {
   const empty = frame(emptySpec(), [], []);
   const out = await new DemoAgent().run({
     spec: emptySpec(), message: REQUEST, history: [],
-    profile: { accepted: {}, rejected: {}, suggestionLevel: 2 }, maxProposals: 3,
+    profile: { accepted: {}, rejected: {}, suggestionLevel: 0 }, maxProposals: 0,
   });
-  const spec1 = applyOps(emptySpec(), out.changes.map((c) => c.op));
-  const proposals: Proposal[] = out.proposals.map((p) => ({ ...p, id: newId("p"), createdAt: now }));
-  const m1 = [msg("user", REQUEST), msg("assistant", out.reply, proposals.map((p) => p.id))];
-  const afterChat = frame(spec1, proposals, m1);
+  const ops = out.changes.map((c) => (c.op.op === "add" && !c.op.id ? { ...c.op, id: newId() } : c.op));
+  const intent: Proposal = { id: newId("p"), title: "Final sınavı için geri sayım", description: "", ops, source: "intent", createdAt: now };
+  const m1 = [msg("user", REQUEST), msg("assistant", `${out.reply} Önizlemesi tuvalde. Saklayayım mı?`, [intent.id])];
+  const afterChat = frame(emptySpec(), [intent], m1);
 
-  const chartP = proposals.find((p) => p.ops.some((o) => o.op === "add" && o.type === "chart")) ?? proposals[0];
-  const spec2 = applyOps(spec1, chartP.ops.map((o) => (o.op === "add" && !o.id ? { ...o, id: newId() } : o)));
-  const afterAccept = frame(spec2, proposals.filter((p) => p.id !== chartP.id), [...m1, msg("assistant", "Ekledim.")]);
+  const spec1 = applyOps(emptySpec(), ops);
+  const m2 = [...m1, msg("assistant", "Sakladım. Kutuyu başlığından tutup taşıyabilir, köşesinden büyütebilirsin.")];
+  const afterAccept = frame(spec1, [], m2);
+  const box = spec1.components[0];
+  const afterMove = frame(applyOp(spec1, { op: "move", id: box.id, layout: { ...box.layout!, x: 3, y: 1, w: box.layout!.w + 2, h: box.layout!.h + 1 } }), [], m2);
+  const spec2 = afterMove.spec;
 
   const note = PARTS.find((p) => p.type === "note")!.build(spec2);
   const spec3 = "op" in note && note.op.op === "add"
-    ? applyOp(spec2, { ...note.op, props: { text: "Bu ay market harcamasını 1.500 TL altında tut.", tone: "info" } })
+    ? applyOp(spec2, { ...note.op, props: { text: "Sınavdan önce 3. ve 5. bölümü tekrar et.", tone: "info" } })
     : spec2;
-  const afterNote = { ...afterAccept, spec: spec3 };
+  const afterNote = { ...afterMove, spec: spec3 };
   const afterColor = { ...afterNote, spec: applyOp(spec3, { op: "theme", accent: "pembe" }) };
-  return { empty, afterChat, afterAccept, afterNote, afterColor, chartTitle: chartP.title };
+  return { empty, afterChat, afterAccept, afterMove, afterNote, afterColor };
 }
 
 export function useTour(opts: {
@@ -157,19 +160,22 @@ export function useTour(opts: {
     setDraft(""); setDisplay(frames.afterChat);
     await wait(500);
 
-    r = await find(".canvas .data-table", "sheet");
-    say(3, "Blank State tuvali kurdu", "Başlığı ve tabloyu ekledi. Örnek satırları silip kendi kayıtlarını girebilirsin.", r);
-    await moveTo(r); await wait(2600); if (!alive()) return;
+    r = await find(".ask", "sheet");
+    say(3, "Önce önizleme gelir", "Kesik çizgili kutu henüz kaydedilmedi. Beğenirsen Evet, istemezsen Hayır: Hayır dersen iz bırakmadan kaybolur.", r);
+    await moveTo(r); await wait(3000); if (!alive()) return;
 
-    r = await find(".canvas .ghost", "sheet");
-    say(4, "Kurşun kalemle çizilenler öneri", "Blank State bir sonraki adımı taslak olarak çizer. Beğenirsen Ekle, istemezsen Geç.", r);
-    await moveTo(r); await wait(2800); if (!alive()) return;
-
-    r = await find(`.ghost[aria-label="Öneri: ${frames.chartTitle}"] .btn-leaf`, "sheet");
-    say(5, "Ekle dedin, boyandı", "Taslak gerçek bir grafiğe dönüştü. Tabloya bağlı: yeni bir harcama girdiğinde kendiliğinden güncellenir.", r);
+    r = await find(".ask .btn-leaf", "sheet");
+    say(4, "Evet dedin, tuvale sabitlendi", "Geri sayım artık senin tuvalinde. Sayfayı yenilesen de, başka cihazdan girsen de yerinde durur.", r);
     await moveTo(r); await click(); if (!alive()) return;
     setDisplay(frames.afterAccept);
-    await refresh(`.canvas figure`);
+    await refresh(".board .box");
+    await wait(2400); if (!alive()) return;
+
+    r = await find(".board .box-grip", "sheet");
+    say(5, "Tut, taşı, köşeden büyüt", "Kutuyu başlığından tutup sürükle; sağ alt köşesinden büyüt ya da küçült. Yeni yeri kaydedilir.", r);
+    await moveTo(r); await click(); if (!alive()) return;
+    setDisplay(frames.afterMove);
+    await refresh(".board .box-resize");
     await wait(2600); if (!alive()) return;
 
     r = await find('.tube[aria-label^="Not ekle"]', "sheet");

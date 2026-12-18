@@ -65,35 +65,59 @@ test("demo ajanı: iki kez reddedilen tür bir daha önerilmez", async () => {
   assert.ok(!out.proposals.some((p) => p.ops.some((o) => o.op === "add" && o.type === "form")));
 });
 
-test("servis: sohbet → öneri kabul → evet ile kabul → geri al akışı", async () => {
-  const uid = "u_test";
-  const agent = new DemoAgent();
-  let st = await service.chat(uid, "kuaför randevularımı yönetmek istiyorum", agent);
+test("servis: niyet önce önizleme olur; Hayır kaybolur, Evet kaydeder (Z3, Z4)", async () => {
+  const uid = "u_z4"; const agent = new DemoAgent();
+  let st = await service.chat(uid, "Final sınavıma geri sayım koy: 15 Ocak 09:00", agent);
+  assert.equal(st.spec.components.length, 0, "önizleme kaydedilmemeli");
+  assert.equal(st.proposals.at(-1)!.source, "intent");
+  assert.match(st.messages.at(-1)!.text, /Saklayayım mı\?/);
+  st = await service.respondToProposal(uid, st.proposals.at(-1)!.id, "dismiss");
+  assert.equal(st.spec.components.length, 0, "Hayır denince kutu kaybolmalı");
+  assert.equal(st.profile.rejected.countdown, 1);
+
+  st = await service.chat(uid, "Final sınavıma geri sayım koy: 15 Ocak 09:00", agent);
+  st = await service.respondToProposal(uid, st.proposals.at(-1)!.id, "accept");
+  const cd = st.spec.components.find((c) => c.type === "countdown")!;
+  assert.ok(cd && cd.layout, "Evet denince kutu konumuyla kaydedilmeli");
   assert.equal(st.versions.length, 2);
-  assert.ok(st.proposals.length > 0);
 
-  const first = st.proposals[0];
-  st = await service.respondToProposal(uid, first.id, "accept");
-  assert.equal(st.versions.length, 3);
-  assert.equal(st.profile.accepted[first.ops[0].op === "add" ? first.ops[0].type : "text"], 1);
-
-  const before = st.spec;
-  const pending = st.proposals.length;
+  st = await service.chat(uid, "İstanbul hava durumu", agent);
   st = await service.chat(uid, "evet", agent);
-  assert.notDeepEqual(st.spec, before, "evet en son öneriyi kabul etmeli");
-  assert.equal(st.versions.length, 4);
-
+  assert.ok(st.spec.components.some((c) => c.type === "weather"), "sohbette 'evet' de kaydetmeli");
   st = await service.undo(uid);
-  assert.deepEqual(st.spec, before);
-  assert.ok(pending > 0);
+  assert.ok(!st.spec.components.some((c) => c.type === "weather"));
+});
 
-  st = await service.chat(uid, "grafiği sil", agent);
-  assert.ok(!st.spec.components.some((c) => c.type === "chart"));
+test("servis: var olan kutu yeni istekle iyileştirilir ve silinir (Z6)", async () => {
+  const uid = "u_z6"; const agent = new DemoAgent();
+  let st = await service.chat(uid, "yılbaşına geri sayım", agent);
+  st = await service.chat(uid, "evet", agent);
+  st = await service.chat(uid, "geri sayıma ilerleme çubuğu ekle", agent);
+  assert.equal(st.proposals.at(-1)!.ops[0].op, "update");
+  assert.match(st.messages.at(-1)!.text, /Değişikliği saklayayım mı\?/);
+  st = await service.chat(uid, "evet", agent);
+  const cd = st.spec.components.find((c) => c.type === "countdown")!;
+  assert.equal(cd.type === "countdown" && cd.props.showProgress, true);
+  st = await service.chat(uid, "geri sayımı sil", agent);
+  assert.match(st.messages.at(-1)!.text, /Silinsin mi\?/);
+  st = await service.chat(uid, "evet", agent);
+  assert.equal(st.spec.components.length, 0);
+});
+
+test("servis: taşıma ve boyutlandırma kalıcıdır (Z5, Z7)", async () => {
+  const uid = "u_z5"; const agent = new DemoAgent();
+  await service.chat(uid, "not: hocaya mail at", agent);
+  let st = await service.chat(uid, "evet", agent);
+  const note = st.spec.components.find((c) => c.type === "note")!;
+  await service.userEdit(uid, [{ op: "move", id: note.id, layout: { x: 5, y: 3, w: 6, h: 3 } }], "not taşındı");
+  st = await service.getState(uid); // yeniden okuma = sayfayı yenileme
+  assert.deepEqual(st.spec.components.find((c) => c.id === note.id)!.layout, { x: 5, y: 3, w: 6, h: 3 });
 });
 
 test("servis: kullanıcı düzenlemesi sürüm ve günlük kaydı oluşturur", async () => {
   const uid = "u_edit";
-  let st = await service.chat(uid, "yapılacaklar: süt al, fatura öde, spor", new DemoAgent());
+  await service.chat(uid, "yapılacaklar: süt al, fatura öde, spor", new DemoAgent());
+  let st = await service.chat(uid, "evet", new DemoAgent());
   const list = st.spec.components.find((c) => c.type === "checklist")!;
   assert.equal(list.type === "checklist" && list.props.items.length, 3);
   if (list.type !== "checklist") return;
@@ -101,17 +125,6 @@ test("servis: kullanıcı düzenlemesi sürüm ve günlük kaydı oluşturur", a
   st = await service.userEdit(uid, [{ op: "update", id: list.id, props: { items } }], "Madde işaretlendi");
   assert.equal(st.log.at(-1)!.actor, "user");
   assert.equal((st.spec.components.find((c) => c.id === list.id) as any).props.items[0].done, true);
-});
-
-test("servis: kullanıcı limiti kendisi koyunca bekleyen limit önerisi kalkar", async () => {
-  const uid = "u_limit";
-  const agent = new DemoAgent();
-  let st = await service.chat(uid, "harcamalarımı takip etmek istiyorum", agent);
-  const stat = st.proposals.find((p) => p.ops.some((o) => o.op === "add" && o.type === "stat"))!;
-  st = await service.respondToProposal(uid, stat.id, "accept");
-  assert.ok(st.proposals.some((p) => p.title === "Aylık limit koyalım mı?"));
-  st = await service.chat(uid, "limiti 3000 yap", agent);
-  assert.ok(!st.proposals.some((p) => p.title === "Aylık limit koyalım mı?"));
 });
 
 test("claude ajanı: araç çağrılarını doğrular, hatayı modele geri bildirir", async () => {
