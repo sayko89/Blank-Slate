@@ -1,6 +1,6 @@
 <div align="center">
 
-# 🎨 Blank State
+# Blank State
 
 **Boş bir tuval. Ne istediğini yaz; sayfa seninle birlikte büyüsün.**
 
@@ -21,7 +21,7 @@
 
 ---
 
-## 💡 Ne yapıyor?
+## Ne yapıyor?
 
 Kullanıcı giriş yapar ve **bomboş bir tuval** görür. Bir cümle yazar; yapay zekâ bunu bir **kutuya** çevirip tuvalde kesik çizgili bir önizleme olarak gösterir ve sorar: **"Saklayayım mı?"**
 
@@ -33,13 +33,13 @@ Tuval kullanıcıya özeldir ve Supabase'te saklanır: sayfayı yenilesen, başk
 
 **Model kod yazmaz, karar verir.** Katalogdan bir kutu türü seçip parametrelerini JSON olarak doldurur; bu JSON doğrulanmadan hiçbir şey ekrana çıkmaz. Bu yüzden model sayfaya HTML ya da script enjekte edemez, çıktısı test edilebilir.
 
-## 🎬 "Nasıl çalışır?" simülasyonu
+## "Nasıl çalışır?" simülasyonu
 
 İlk girişte uygulama kendini tanıtır: sahte bir imleç arayüzde dolaşır, sohbete yazar, önizlemeyi "Evet" ile saklar, kutuyu taşıyıp büyütür, raftan bir boya tüpü seçer ve paletten rengi değiştirir. Kullanıcının kendi tuvaline dokunulmaz; üst çubuktaki **Nasıl çalışır?** ile tekrar izlenebilir, Esc ile atlanır.
 
 <p align="center"><img src="docs/simulasyon.gif" alt="Uygulama içi simülasyon: sahte imleç adım adım akışı gösteriyor" width="760"></p>
 
-## 🖼️ Ekran görüntüleri
+## Ekran görüntüleri
 
 | İlk giriş: boş tuval | Dört kutulu tuval |
 | --- | --- |
@@ -47,7 +47,7 @@ Tuval kullanıcıya özeldir ve Supabase'te saklanır: sayfayı yenilesen, başk
 | **Önizleme ve "Saklayayım mı?"** | **İyileştirme ve silmeden sonra** |
 | ![Önizleme](docs/onizleme-saklayayim-mi.png) | ![İyileştir ve sil](docs/iyilestir-sil.png) |
 
-## ⚡ 30 saniyede dene
+## 30 saniyede dene
 
 1. https://blankstate-eta.vercel.app adresini aç, **Hesap oluştur**.
 2. Şunları sırayla yaz ve her birine **Evet** de:
@@ -59,7 +59,7 @@ Tuval kullanıcıya özeldir ve Supabase'te saklanır: sayfayı yenilesen, başk
 5. `Geri sayıma ilerleme çubuğu ekle`, sonra `Hava durumunu sil` yaz.
 6. Sayfayı yenile: her şey yerinde.
 
-## ✅ Ödev gereksinimleri (Z1–Z9)
+## Ödev gereksinimleri (Z1–Z9)
 
 Her satır `e2e/odev.py` uçtan uca testinde otomatik olarak doğrulanır ve demo videosunda aynı sırayla görünür.
 
@@ -75,13 +75,13 @@ Her satır `e2e/odev.py` uçtan uca testinde otomatik olarak doğrulanır ve dem
 | Z8 | Canlıda | Vercel (https://blankstate-eta.vercel.app) ve GitHub Pages. |
 | Z9 | Güvenli hata yönetimi | Bozuk/katalog dışı model çıktısı reddedilir; LLM zaman aşımı (20 sn) ya da kota hatasında kural motoruna düşülür ve kullanıcıya söylenir; boş/bozuk istek 400 ile açıklanır; bağlantılar yalnızca http/https; hava servisi hatası kutunun içinde gösterilir. |
 
-## 🧩 Kutu kataloğu
+## Kutu kataloğu
 
 `note` (not), `checklist` (yapılacaklar), `countdown` (geri sayım, ilerleme çubuğu), `clock` (saat dilimiyle saat), `weather` (Open-Meteo ile anlık hava), `link` (bağlantı), `table` (tablo), `chart` (tablodan grafik), `stat` (toplam / ortalama, limit uyarısı), `form`, `heading`, `text`.
 
 Kutular sohbetten ya da şövalenin rafındaki boya tüplerinden eklenir: tüpe dokununca eklenir, tuvale sürükleyince bırakılan ızgara hücresine oturur.
 
-## 🛠️ Teknolojiler
+## Teknolojiler
 
 | Katman | Seçim |
 | --- | --- |
@@ -93,7 +93,7 @@ Kutular sohbetten ya da şövalenin rafındaki boya tüplerinden eklenir: tüpe 
 | Test | node:test + tsx (birim, altın set, şema), Playwright Python (Z1–Z9 uçtan uca, snapshot) |
 | CI | GitHub Actions |
 
-## 🏗️ Mimari
+## Mimari
 
 ```mermaid
 flowchart TD
@@ -148,7 +148,7 @@ sequenceDiagram
 | `components/Atelier.tsx`, `Tour.tsx` | Şövale, raf (sürükle-bırak), palet, stok kutusu; "Nasıl çalışır?" simülasyonu |
 | `supabase/migrations/0001_blank_state.sql` | Tablolar ve `bs_*` RPC fonksiyonları |
 
-## 💻 Kurulum
+## Kurulum
 
 <details>
 <summary><b>Yerelde çalıştırma (Windows PowerShell), Supabase ve Vercel</b></summary>
@@ -179,7 +179,7 @@ Güvenlik modeli: tablolara herkese açık anahtarla doğrudan erişim yok (RLS 
 
 </details>
 
-## 🧪 Testler ve sonuçlar
+## Testler ve sonuçlar
 
 ```powershell
 npm test                                  # birim + altın set + şema + LLM katmanı
@@ -201,7 +201,7 @@ $env:GEMINI_API_KEY="..."; npm run golden:llm   # altın seti gerçek modele kar
 
 Her push'ta GitHub Actions hepsini çalıştırır ve ekran görüntülerini **Artifacts → ekran-goruntuleri** altına yükler. Altın setin gerçek LLM sonucu anahtar gerektirdiği için CI'da çalışmaz; `npm run golden:llm` bir sonuç tablosu basar.
 
-## 💸 Sorgu başına yaklaşık maliyet
+## Sorgu başına yaklaşık maliyet
 
 Sistem istemi yaklaşık 2.000 karakter (~700 token); tuvaldeki kutuların JSON'u eklenince bir istek tipik olarak 1.000–2.000 girdi token'ı ve 100–200 çıktı token'ı tutar.
 
@@ -214,7 +214,7 @@ Sistem istemi yaklaşık 2.000 karakter (~700 token); tuvaldeki kutuların JSON'
 
 Barındırma Vercel Hobby ve Supabase Free katmanlarında ücretsizdir.
 
-## 📚 Literatürle bağlantı
+## Literatürle bağlantı
 
 | Çalışma | Projedeki karşılığı |
 | --- | --- |
@@ -223,7 +223,7 @@ Barındırma Vercel Hobby ve Supabase Free katmanlarında ücretsizdir.
 | [Generative and Malleable UIs](https://arxiv.org/html/2503.04084v1) (CHI 2025) | Kod yerine veri modeli (JSON spec) üretmek |
 | [Conversational Customization](https://arxiv.org/abs/2605.11149) (UIST 2026) | Geri alma, sürüm geçmişi, güvenli deneme |
 
-## 🗺️ Yol haritası
+## Yol haritası
 
 - [ ] Sektöre özel başlangıç şablonları (kafe, klinik, öğrenci kulübü)
 - [ ] Spec biçimini A2UI ile uyumlu hâle getirmek
@@ -232,4 +232,4 @@ Barındırma Vercel Hobby ve Supabase Free katmanlarında ücretsizdir.
 
 ---
 
-<div align="center"><sub>YZM301 · AI Forward Deployed Engineer ödevi · Safiye Özkan</sub></div>
+<div align="center"><sub>YZM301, AI Forward Deployed Engineer ödevi. Safiye Özkan</sub></div>
