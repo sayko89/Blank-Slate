@@ -173,7 +173,7 @@ export function useTour(opts: {
     await wait(2600); if (!alive()) return;
 
     r = await find('.tube[aria-label^="Not ekle"]', "sheet");
-    say(6, "Raftan kendin de ekleyebilirsin", "Her tüp bir parça: tablo, liste, grafik, not… Tıkla, tuvale eklensin.", r);
+    say(6, "Raftan kendin de ekleyebilirsin", "Her tüp bir parça: tablo, liste, grafik, not… Dokun ya da tutup tuvalde istediğin yere sürükle.", r);
     await moveTo(r); await click(); if (!alive()) return;
     setDisplay(frames.afterNote);
     await refresh('.tube[aria-label^="Not ekle"]');

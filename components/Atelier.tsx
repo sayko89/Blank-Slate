@@ -1,7 +1,7 @@
 "use client";
 // Atölye: şövale + tuval + raf (boya tüpleri) + tabure (palet ve stok kutusu).
-import type { ReactNode } from "react";
-import { ACCENTS, computeStat, TYPE_LABELS, type Accent, type CanvasComponent, type CanvasSpec } from "@/lib/spec";
+import { useRef, useState, type ReactNode } from "react";
+import { ACCENTS, computeStat, START, TYPE_LABELS, type Accent, type CanvasComponent, type CanvasSpec } from "@/lib/spec";
 import { PARTS } from "@/lib/parts";
 import type { Op } from "@/lib/spec";
 
@@ -26,28 +26,95 @@ export function Easel({ accent, children, ledge }: { accent: Accent; children: R
   );
 }
 
+// ---------- sürükle-bırak: tüpü tuvalde istenen yere bırak ----------
+
+interface DragState { label: string; band: string; x: number; y: number; over: boolean; lineY: number; lineX: number; lineW: number; afterId: string }
+
+/** İmlecin altındaki bırakma yerini hesaplar: hangi bileşenin altına eklenecek ve çizginin konumu. */
+function dropSlot(x: number, y: number) {
+  const canvas = document.querySelector(".canvas") as HTMLElement | null;
+  if (!canvas) return null;
+  const c = canvas.getBoundingClientRect();
+  const over = x >= c.left && x <= c.right && y >= c.top - 20 && y <= c.bottom + 20;
+  const blocks = Array.from(canvas.querySelectorAll<HTMLElement>(':scope > [id^="blk-"]'));
+  let idx = 0;
+  for (const b of blocks) {
+    const r = b.firstElementChild!.getBoundingClientRect();
+    if (y > r.top + r.height / 2) idx++;
+  }
+  const prev = blocks[idx - 1];
+  const lineY = idx === 0
+    ? (blocks[0] ? blocks[0].getBoundingClientRect().top - 10 : c.top + 48)
+    : prev.getBoundingClientRect().bottom + 2;
+  return { over, lineY, lineX: c.left + 40, lineW: c.width - 80, afterId: prev ? prev.id.slice(4) : START };
+}
+
 export function Ledge({ spec, busy, onAdd, notice }: {
   spec: CanvasSpec; busy: boolean; onAdd: (op: Op, label: string) => void; notice: (msg: string) => void;
 }) {
+  const [drag, setDrag] = useState<DragState | null>(null);
+  const press = useRef<{ x: number; y: number; moved: boolean; id: number } | null>(null);
+  const justDragged = useRef(false); // sürüklemenin sonundaki "click" olayını yok saymak için
+
+  const autoScroll = (y: number) => {
+    const sc = document.querySelector(".atelier") as HTMLElement | null;
+    if (!sc) return;
+    const r = sc.getBoundingClientRect();
+    if (y < r.top + 70) sc.scrollBy(0, -14);
+    else if (y > r.bottom - 70) sc.scrollBy(0, 14);
+  };
+
   return (
     <div className="ledge">
       <div className="ledge-wood wood" aria-hidden="true" />
+      <p className="ledge-hint">Tüpe dokun ya da tutup tuvalde istediğin yere sürükle.</p>
       <div className="tubes" role="toolbar" aria-label="Tuvale parça ekle">
         {PARTS.map((p) => {
           const r = p.build(spec);
           const disabled = "disabled" in r;
+          const place = (afterId?: string) => {
+            if (busy) return;
+            if ("disabled" in r) { notice(r.disabled); return; }
+            const op = afterId && r.op.op === "add" ? { ...r.op, afterId } : r.op;
+            onAdd(op, p.label);
+          };
           return (
             <button
               key={p.type}
-              className={`tube ${disabled ? "is-off" : ""}`}
+              className={`tube ${disabled ? "is-off" : ""} ${drag?.label === p.label ? "is-lifted" : ""}`}
               style={{ ["--band" as string]: p.band }}
-              title={disabled ? r.disabled : p.hint}
+              title={disabled ? r.disabled : `${p.hint}. Dokun ya da tuvale sürükle.`}
               aria-disabled={disabled || busy}
               aria-label={`${p.label} ekle${disabled ? ` (${r.disabled})` : ""}`}
+              onPointerDown={(e) => {
+                if (busy || disabled || e.button !== 0) return;
+                press.current = { x: e.clientX, y: e.clientY, moved: false, id: e.pointerId };
+                (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+              }}
+              onPointerMove={(e) => {
+                const pr = press.current;
+                if (!pr || pr.id !== e.pointerId) return;
+                if (!pr.moved && Math.hypot(e.clientX - pr.x, e.clientY - pr.y) < 8) return;
+                pr.moved = true;
+                autoScroll(e.clientY);
+                const slot = dropSlot(e.clientX, e.clientY);
+                setDrag({ label: p.label, band: p.band, x: e.clientX, y: e.clientY, over: !!slot?.over, lineY: slot?.lineY ?? 0, lineX: slot?.lineX ?? 0, lineW: slot?.lineW ?? 0, afterId: slot?.afterId ?? START });
+              }}
+              onPointerUp={(e) => {
+                const pr = press.current;
+                press.current = null;
+                if (!pr || !pr.moved) return; // sürüklenmediyse onClick çalışır
+                justDragged.current = true;
+                setTimeout(() => { justDragged.current = false; }, 0);
+                const slot = dropSlot(e.clientX, e.clientY);
+                setDrag(null);
+                if (slot?.over) place(slot.afterId);
+                else notice("Tüpü tuvalin üstüne bırakırsan eklenir.");
+              }}
+              onPointerCancel={() => { press.current = null; setDrag(null); }}
               onClick={() => {
-                if (busy) return;
-                if ("disabled" in r) notice(r.disabled);
-                else onAdd(r.op, p.label);
+                if (justDragged.current) return;
+                place(); // dokunma, tıklama ya da klavye
               }}
             >
               <span className="tube-crimp" aria-hidden="true" />
@@ -60,6 +127,16 @@ export function Ledge({ spec, busy, onAdd, notice }: {
           );
         })}
       </div>
+      {drag && (
+        <>
+          {drag.over && <div className="drop-line" style={{ top: drag.lineY, left: drag.lineX, width: drag.lineW }} aria-hidden="true"><span>{drag.label} buraya eklenecek</span></div>}
+          <div className="drag-tube tube" style={{ ["--band" as string]: drag.band, left: drag.x, top: drag.y }} aria-hidden="true">
+            <span className="tube-crimp" />
+            <span className="tube-body"><span className="tube-band" /><span className="tube-label">{drag.label}<small>12 ml</small></span></span>
+            <span className="tube-cap" />
+          </div>
+        </>
+      )}
     </div>
   );
 }

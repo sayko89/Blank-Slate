@@ -137,39 +137,38 @@ test("claude ajanı: araç çağrılarını doğrular, hatayı modele geri bildi
   assert.equal(toolResults[1].is_error, true);
 });
 
-test("supabase deposu: PostgREST istekleri doğru kurulur, e-posta çakışması tanınır", async () => {
+test("supabase deposu: RPC çağrıları gizli anahtarla yapılır, e-posta çakışması tanınır", async () => {
   const { SupabaseStore } = await import("../lib/store-supabase");
-  const db: { users: any[]; canvases: Map<string, any> } = { users: [], canvases: new Map() };
-  const calls: string[] = [];
-  const fake = (async (url: string, init: any = {}) => {
-    const u = new URL(url); const method = init.method ?? "GET"; calls.push(`${method} ${u.pathname}${u.search}`);
-    assert.equal(init.headers.apikey, "anahtar"); assert.equal(init.headers.Authorization, "Bearer anahtar");
-    const json = (b: unknown, status = 200) => new Response(b === null ? null : JSON.stringify(b), { status });
-    if (u.pathname.endsWith("/users")) {
-      if (method === "POST") {
-        const row = JSON.parse(init.body);
-        if (db.users.some((x) => x.email === row.email)) return json({ code: "23505" }, 409);
-        const full = { ...row, created_at: "2026-12-18T00:00:00Z" }; db.users.push(full); return json([full], 201);
+  const users: any[] = []; const canvases = new Map<string, any>(); const calls: string[] = [];
+  const fake = (async (url: string, init: any) => {
+    const fn = new URL(url).pathname.split("/").pop()!; const a = JSON.parse(init.body); calls.push(fn);
+    assert.equal(init.headers.apikey, "sb_publishable_x");
+    assert.equal(init.headers.Authorization, undefined, "publishable anahtar Bearer olarak gönderilmez");
+    const json = (b: unknown, status = 200) => new Response(status === 204 || b === null ? null : JSON.stringify(b), { status });
+    if (a.p_secret !== "gizli") return json({ code: "42501", message: "yetkisiz" }, 403);
+    switch (fn) {
+      case "bs_create_user": {
+        if (users.some((x) => x.email === a.p_email.toLowerCase())) return json({ code: "23505" }, 409);
+        const row = { id: a.p_id, email: a.p_email.toLowerCase(), name: a.p_name, password_hash: a.p_password_hash, created_at: "x" };
+        users.push(row); return json([row]);
       }
-      const email = u.searchParams.get("email")?.replace("eq.", ""); const id = u.searchParams.get("id")?.replace("eq.", "");
-      return json(db.users.filter((x) => (email ? x.email === email : x.id === id)));
-    }
-    if (u.pathname.endsWith("/canvases")) {
-      if (method === "POST") { const row = JSON.parse(init.body); db.canvases.set(row.user_id, row.state); return json(null, 201); }
-      const id = u.searchParams.get("user_id")!.replace("eq.", "");
-      return json(db.canvases.has(id) ? [{ state: db.canvases.get(id) }] : []);
+      case "bs_user_by_email": return json(users.filter((x) => x.email === a.p_email.toLowerCase()));
+      case "bs_user_by_id": return json(users.filter((x) => x.id === a.p_id));
+      case "bs_get_canvas": return json(canvases.get(a.p_user_id) ?? null);
+      case "bs_save_canvas": canvases.set(a.p_user_id, a.p_state); return json(null, 204);
     }
     return json({}, 404);
   }) as unknown as typeof fetch;
 
-  const s = new SupabaseStore("https://ornek.supabase.co/", "anahtar", fake);
+  const s = new SupabaseStore("https://ornek.supabase.co/", "sb_publishable_x", "gizli", fake);
   const u = await s.createUser({ email: "Ayse@Ornek.com", name: "Ayşe", passwordHash: "h" });
   assert.equal(u.email, "ayse@ornek.com");
   await assert.rejects(s.createUser({ email: "ayse@ornek.com", name: "x", passwordHash: "h" }), /EMAIL_TAKEN/);
   assert.equal((await s.findUserByEmail("AYSE@ornek.com"))?.id, u.id);
+  assert.equal((await s.getCanvas(u.id)).spec.components.length, 0);
   const fresh = await s.getCanvas(u.id);
-  assert.equal(fresh.spec.components.length, 0);
   await s.saveCanvas({ ...fresh, spec: { components: [{ id: "h", type: "heading", props: { text: "Selam", level: 1 } }] } });
   assert.equal((await s.getCanvas(u.id)).spec.components.length, 1);
-  assert.ok(calls.some((c) => c.startsWith("POST /rest/v1/canvases?on_conflict=user_id")));
+  const wrong = new SupabaseStore("https://ornek.supabase.co", "sb_publishable_x", "yanlis", fake);
+  await assert.rejects(wrong.findUserById(u.id), /403/);
 });

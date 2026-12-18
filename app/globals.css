@@ -483,3 +483,11 @@ button { cursor: pointer; }
 @media (prefers-reduced-motion: reduce) {
   .tube, .blob, .tour-cursor, .tour-bubble, .tour-focus { transition: none; }
 }
+
+/* sürükle-bırak */
+.tube { touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
+.tube.is-lifted { opacity: .35; }
+.drag-tube { position: fixed; z-index: 80; pointer-events: none; transform: translate(-30%, -60%) rotate(-6deg) scale(1.08); cursor: grabbing; filter: drop-shadow(4px 10px 8px rgba(60,40,20,.35)); }
+.drop-line { position: fixed; z-index: 79; height: 4px; border-radius: 2px; background: var(--leaf); pointer-events: none; box-shadow: 0 0 0 3px rgba(46,125,79,.18); }
+.drop-line span { position: absolute; left: 50%; top: -28px; transform: translateX(-50%); background: var(--leaf); color: #fff; font-size: 12px; font-weight: 600; padding: 3px 9px; border-radius: 999px; white-space: nowrap; }
+.ledge-hint { position: relative; margin: 0; padding-top: 10px; text-align: center; font-size: 12px; color: var(--ink-soft); }
