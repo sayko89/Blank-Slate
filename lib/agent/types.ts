@@ -18,7 +18,7 @@ export interface DraftProposal {
   anchorId?: string;
   /** "gap": sayfadaki bir eksiklikten türetildi; eksiklik kapanınca kendiliğinden kalkar.
    *  "choice": birbirini dışlayan seçeneklerden biri; biri seçilince diğerleri kalkar. */
-  source?: "gap" | "agent" | "choice";
+  source?: "gap" | "agent" | "choice" | "intent";
 }
 
 export interface AgentOutput {
@@ -26,7 +26,7 @@ export interface AgentOutput {
   /** Doğrulanmış ve sırayla uygulanabilir değişiklikler. */
   changes: AppliedChange[];
   proposals: DraftProposal[];
-  mode: "claude" | "demo";
+  mode: "claude" | "demo" | "llm";
 }
 
 export interface Agent {

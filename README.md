@@ -3,153 +3,169 @@
 [![Test ve ekran görüntüleri](https://github.com/sayko89/Blank-Slate/actions/workflows/ci.yml/badge.svg)](https://github.com/sayko89/Blank-Slate/actions/workflows/ci.yml)
 [![GitHub Pages demosu](https://github.com/sayko89/Blank-Slate/actions/workflows/pages.yml/badge.svg)](https://github.com/sayko89/Blank-Slate/actions/workflows/pages.yml)
 
-**Canlı uygulama:** https://blankstate-eta.vercel.app (Vercel + Supabase; hesabın ve tuvalin veritabanında saklanır)
-
-**Tarayıcı demosu:** https://sayko89.github.io/Blank-Slate/ (sunucusuz; veriler yalnızca senin tarayıcında saklanır)
-
-Blank State, boş bir sayfayla başlayan bir web uygulaması. Kullanıcı giriş yapar ve ne istediğini anlatır. Sayfa bu isteğe göre kendini kurar, ardından her adımda bir sonrakini önerir: "Kategori grafiği ekleyeyim mi?", "Aylık limit koyalım mı?" gibi. Kullanıcı **Ekle** ya da **Geç** der. Sayfa zamanla onun işine yarayan küçük bir araca dönüşür.
-
-Proje, *AI forward deployed engineer* (FDE) ödevi kapsamında yapıldı. İnsan bir FDE müşterinin yanına gider, ihtiyacını anlar, küçük bir çözüm kurar ve geri bildirime göre büyütür. Blank State aynı döngüyü her kullanıcının yanında çalışan bir yapay zekâyla yapıyor. Bu döngüyü insan FDE'nin ekonomik olarak hizmet veremediği küçük işletmelere (kuaför, kafe, klinik) götürmeyi amaçlıyor.
-
-![Simülasyon: öneriler tuvalde kurşun kalem taslağı olarak](docs/simulasyon-oneri.png)
-
-Arayüz bir resim atölyesi gibi kurulu:
-
-- **Tuval:** Şövaleye oturmuş tuval, kullanıcının sayfası.
-- **Raf:** Şövalenin rafındaki boya tüpleri bileşenleri temsil ediyor (Başlık, Metin, Liste, Tablo, Form, Özet, Grafik, Not). Dokununca tuvale eklenir. Tutup sürüklersen tuvalde yeşil bir çizgi bırakma yerini gösterir; bıraktığın yerde oluşur.
-- **Palet:** Paletteki boya lekeleri tuvalin rengini belirler.
-- **Stok kutusu:** Tuvalde ne olduğunu ve kaç kayıt bulunduğunu gösterir; satıra tıklayınca o parçaya gidilir.
-- **Öneriler:** AI'ın önerileri tuvalin üstünde kurşun kalem taslağı olarak durur.
-
-- **Nasıl çalışır? simülasyonu:** İlk girişte sahte bir imleç arayüzde dolaşır. Sohbete yazar, öneriye "Ekle" der, raftan tüp seçer, paletten renk değiştirir; her adımda kısa bir açıklama balonu çıkar. Kullanıcının kendi tuvaline dokunulmaz. Üst çubuktaki **Nasıl çalışır?** düğmesiyle tekrar izlenebilir; Esc ile atlanır.
-
-![Simülasyon: raftan tüp seçme](docs/simulasyon-raf.png)
-
-## Ne yapabiliyor
-
-- **Giriş ve kişisel sayfa:** E-posta ve şifreyle hesap açılır. Her kullanıcının kalıcı, kendine ait bir sayfası olur.
-- **Sohbetle kurulum:** "Aylık harcamalarımı takip etmek istiyorum" gibi bir cümle; başlık, tablo ve örnek satırlar olarak sayfaya yansır.
-- **Sayfada taslak öneriler:** Öneriler, kabul edilene kadar sayfanın üstünde kesik çizgili kurşun kalem taslakları olarak durur. Kabul edilince mürekkebe dönüşür ve kısa süre fosforlu kalemle vurgulanır.
-- **Belirsizlikte soru sorma:** İstek net değilse ajan tahmin yürütmez. "Liste mi, tablo mu, not mu?" diye seçenek sunar.
-- **Canlı bileşenler:** Tablo, yapılacaklar listesi, form, özet sayı (limit uyarılı), grafik, not, başlık. Grafik ve özetler tabloya bağlıdır; satır eklendikçe güncellenir.
-- **Doğrudan düzenleme:** Satır ekleme ve silme, madde işaretleme, metne tıklayıp düzenleme, bileşen kaldırma.
-- **Doğal onay:** Sohbete "evet" ya da "hayır" yazmak, en son öneriye cevap sayılır.
-- **Geri al ve sürüm geçmişi:** Her değişiklik bir sürüm olarak kaydedilir. İstenen sürüme tek tıkla dönülür.
-- **Karar günlüğü:** Hangi değişikliğin kim tarafından, neden yapıldığı yazılır.
-- **Tercih öğrenme:** Kabul edilen ve geçilen öneri türleri sayılır. İki kez geçilen bir türü ajan artık önermez. Öneri sıklığı "Kapalı / Az / Çok" olarak ayarlanabilir.
-- **İki çalışma modu:** `ANTHROPIC_API_KEY` tanımlıysa Claude ile, değilse kural tabanlı **demo ajanıyla** çalışır. Demo modu sunumda internet ya da anahtar sorunu yaşanmasın diye var.
-
-## GitHub Actions
-
-| İş akışı | Ne yapar |
+| | |
 | --- | --- |
-| `ci.yml` | Her push'ta birim testlerini, üretim derlemesini ve Playwright ile 5 uçtan uca senaryoyu (simülasyon ve sürükle-bırak dahil) çalıştırır. Ekran görüntülerini çalıştırmanın **Artifacts** bölümüne `ekran-goruntuleri` adıyla yükler. |
-| `pages.yml` | Tarayıcıda çalışan demoyu (`scripts/build-static.mjs`) derleyip GitHub Pages'e yayınlar. Bu sürümde sunucu yoktur: aynı servis kodu tarayıcıda çalışır, veriler `localStorage`'da tutulur ve demo ajanı kullanılır. |
+| **Canlı uygulama** | https://blankstate-eta.vercel.app (Vercel + Supabase; hesabın ve tuvalin veritabanında saklanır) |
+| **Demo videosu** | _YouTube bağlantısı buraya eklenecek_ |
+| **Tarayıcı demosu** | https://sayko89.github.io/Blank-Slate/ (sunucusuz; veriler yalnızca senin tarayıcında kalır) |
+| **Ders** | YZM301, AI-native tuval ödevi (AI Forward Deployed Engineer kapsamı) |
 
-## Çalıştırma (Windows PowerShell)
+Blank State boş bir tuvalle başlar. Kullanıcı giriş yapar ve ne istediğini bir cümleyle yazar: "Final sınavıma geri sayım koy", "İstanbul hava durumu", "Bugünkü yapılacaklarım: …". Yapay zekâ bu isteği bir **kutuya** (widget) çevirir ve tuvalde önizler: **"Saklayayım mı?"** Kullanıcı **Evet** derse kutu tuvale sabitlenir, **Hayır** derse iz bırakmadan kaybolur. Kutular sürüklenip taşınır, köşesinden büyütülür, yeni bir istekle iyileştirilir ya da silinir. Her şey kullanıcıya özel olarak saklanır; sayfa yenilense de yerinde durur.
 
-Gerekenler: Node.js 20 veya üstü.
+| İlk giriş: boş tuval | Dört kutulu tuval |
+| --- | --- |
+| ![Boş tuval](docs/bos-tuval.png) | ![Dört kutulu tuval](docs/dort-kutu.png) |
 
-```powershell
-cd Blank-Slate
-npm install
-copy .env.example .env.local   # Claude kullanacaksan ANTHROPIC_API_KEY'i doldur
-npm run dev
-```
+| Önizleme ve "Saklayayım mı?" | İyileştirme ve silmeden sonra |
+| --- | --- |
+| ![Önizleme](docs/onizleme-saklayayim-mi.png) | ![İyileştir ve sil](docs/iyilestir-sil.png) |
 
-Tarayıcıda `http://localhost:3000` adresini aç, bir hesap oluştur ve başla. Anahtar yoksa sağ üstte "Demo modu" yazar.
+## Ödev gereksinimleri (Z1–Z9)
 
-Testler:
+Her satır `e2e/odev.py` uçtan uca testinde otomatik olarak doğrulanır ve demo videosunda aynı sırayla görünür.
 
-```powershell
-npm test
-```
+| # | Gereksinim | Nasıl karşılanıyor |
+| --- | --- | --- |
+| Z1 | Giriş, kullanıcıya özel tuval | E-posta + şifre (bcrypt), imzalı JWT çerezi. Tuval kullanıcı kimliğiyle saklanır. |
+| Z2 | İlk girişte boş tuval | Yeni hesabın tuvali boştur; ortada örnek isteklerle bir davet çıkar. |
+| Z3 | Niyetten kutu | Mesaj → ajan → katalogdan bir kutu tanımı (JSON). Model HTML üretmez. |
+| Z4 | Önizleme + "Saklayayım mı?" | Değişiklik önce kesik çizgili önizleme olur. Evet kaydeder, Hayır atar ve reddi tercih profiline yazar. Sohbete "evet / hayır" yazmak da çalışır. |
+| Z5 | Sabitle, taşı, boyutlandır | 12 sütunlu ızgara. Kutu başlığından tutup sürüklenir, sağ alt köşeden boyutlandırılır, −/+ düğmeleri de var. Çakışan kutular aşağı itilir. |
+| Z6 | İstekle iyileştir ve sil | "Geri sayıma ilerleme çubuğu ekle", "şehri Ankara yap", "hava durumunu sil" gibi istekler var olan kutuyu hedefler; yine önizleme ve onayla. |
+| Z7 | Kalıcılık | Konum ve boyut (`layout {x,y,w,h}`) her değişiklikte Supabase'e yazılır; yenileyince aynen gelir. Sürüm geçmişi ve Geri al da var. |
+| Z8 | Canlıda | Vercel (https://blankstate-eta.vercel.app) ve GitHub Pages. |
+| Z9 | Güvenli hata yönetimi | Bozuk/katalog dışı model çıktısı reddedilir; LLM zaman aşımı (20 sn) ya da kota hatasında kural motoruna düşülür ve kullanıcıya söylenir; boş/bozuk istek 400 ile açıklanır; bağlantılar yalnızca http/https; hava servisi hatası kutunun içinde gösterilir. |
 
-Üretim derlemesi:
+## Kutu kataloğu
 
-```powershell
-npm run build
-npm start
-```
+`note` (not), `checklist` (yapılacaklar), `countdown` (geri sayım, ilerleme çubuğu), `clock` (saat dilimiyle saat), `weather` (Open-Meteo ile anlık hava), `link` (bağlantı), `table` (tablo), `chart` (tablodan grafik), `stat` (toplam / ortalama, limit uyarısı), `form`, `heading`, `text`.
 
-Canlıda `BLANK_STATE_SESSION_SECRET` değişkenine en az 32 karakterlik rastgele bir değer vermek zorunlu.
+Kutular sohbetten ya da şövalenin rafındaki boya tüplerinden eklenir: tüpe dokununca eklenir, tuvale sürükleyince bırakılan ızgara hücresine oturur.
 
-## Supabase ve Vercel ile canlıya alma
+## Teknolojiler
 
-Canlı sürüm Vercel'de çalışır ve verileri Supabase'te (Postgres) tutar. Gerekli ortam değişkenleri tanımlı değilse uygulama yerel `data/` klasörünü kullanır. Vercel'in dosya sistemi kalıcı olmadığı için orada Supabase zorunludur.
-
-**Güvenlik modeli:** Tablolara tarayıcıdan ya da herkese açık anahtarla doğrudan erişim yoktur (RLS açık, politika yok). Sunucu yalnızca `bs_*` veritabanı fonksiyonlarını çağırır. Bu fonksiyonlar her çağrıda sunucunun gizli anahtarını (`BLANK_STATE_DB_SECRET`) doğrular; anahtarın yalnızca SHA-256 özeti, dışarıya kapalı `private` şemasında tutulur. Böylece `service_role` anahtarına gerek kalmaz.
-
-1. **Supabase:** Yeni bir projede `supabase/migrations/0001_blank_state.sql` dosyasını çalıştır. Ardından kendi gizli anahtarının SHA-256 özetini `private.app_config` tablosuna yaz (komut dosyanın sonunda).
-2. **Vercel:** Bu repoyu Vercel'e bağla ve şu ortam değişkenlerini ekle:
-
-   | Değişken | Değer |
-   | --- | --- |
-   | `SUPABASE_URL` | Supabase Project URL |
-   | `SUPABASE_PUBLISHABLE_KEY` | Supabase publishable anahtarı (herkese açık olabilir) |
-   | `BLANK_STATE_DB_SECRET` | 1. adımda özetini yazdığın gizli anahtar |
-   | `BLANK_STATE_SESSION_SECRET` | Oturum çerezini imzalamak için en az 32 karakterlik rastgele metin |
-   | `ANTHROPIC_API_KEY` | İsteğe bağlı. Verilirse Claude, verilmezse demo ajanı çalışır. |
-
-3. Her `main` push'unda Vercel kendiliğinden yeniden yayınlar.
+| Katman | Seçim |
+| --- | --- |
+| Uygulama | Next.js 16 (App Router), React 19, TypeScript |
+| LLM | Gemini Flash (`gemini-flash-latest`) ya da OpenRouter ücretsiz katman; ikisi de `temperature: 0`, sabit model, JSON çıktı. Anahtar yoksa kural tabanlı Türkçe niyet motoru. Claude desteği isteğe bağlı. |
+| Veri | Supabase (Postgres, RLS açık, yalnızca gizli anahtarla korunan RPC fonksiyonları) |
+| Yayın | Vercel (her `main` push'unda otomatik), GitHub Pages (sunucusuz demo) |
+| Kimlik | bcryptjs, jose (JWT çerezi) |
+| Test | node:test + tsx (birim, altın set, şema), Playwright Python (Z1–Z9 uçtan uca, snapshot) |
+| CI | GitHub Actions |
 
 ## Mimari
 
 ```
-Kullanıcı ── sohbet ──▶ /api/chat ──▶ service.chat()
+Kullanıcı ── mesaj ──▶ /api/chat ──▶ service.chat()
                                         │
                                         ▼
-                              Ajan (Claude veya Demo)
-                     araç çağrıları: add / update / remove / propose
+                Ajan seçimi (lib/agent/index.ts)
+     Gemini / OpenRouter ─(hata, zaman aşımı)─▶ kural motoru (yedek)
+                                        │  karar JSON'u: create | update | delete | move | clarify
+                                        ▼
+               spec.ts: işlemleri doğrular (tür, alanlar, URL, ızgara sınırları)
                                         │
                                         ▼
-                         spec.ts: her işlemi doğrular ve uygular
-                                        │
-                     ┌──────────────────┼───────────────────┐
-                     ▼                  ▼                   ▼
-              sayfa (JSON spec)   bekleyen öneriler   sürümler + karar günlüğü
-                                        │
-                                        ▼
-                    React bileşen kütüphanesi sayfayı çizer
+                Önizleme önerisi (source: "intent") ── "Saklayayım mı?"
+                     │ Evet                                   │ Hayır
+                     ▼                                        ▼
+         tuval JSON + sürüm + günlük               atılır, ret sayacı artar
+                     │
+                     ▼
+    Supabase RPC (bs_save_canvas) ◀── kullanıcı kimliği + gizli anahtar
+                     │
+                     ▼
+     React: Board.tsx ızgarayı çizer; kutular kendi bileşenleriyle (blocks.tsx)
 ```
 
-**Temel tasarım kararı: AI kod yazmaz, sayfanın JSON tarifini değiştirir.** Sayfa, bildirimsel bir JSON şablondan (`spec`) oluşur. Model yalnızca `add_component`, `update_component`, `remove_component` ve `propose` araçlarını çağırabilir. Her çağrı `lib/spec.ts` içinde doğrulanır:
-
-- Bilinmeyen bileşen türleri reddedilir.
-- Eksik ya da yanlış biçimli alanlar normalize edilir.
-- Var olmayan bir tabloya bağlanan grafik veya form engellenir.
-
-Hata olursa model hata mesajını görür ve düzeltir. Bileşenler React ile düz metin olarak çizildiği için model sayfaya HTML ya da script enjekte edemez. Bu yaklaşım Google'ın açık [A2UI](https://github.com/google/A2UI) standardıyla ve aşağıdaki literatürle aynı yönde.
+**Temel karar: yapay zekâ kod yazmaz, karar verir.** Model katalogdan bir kutu türü seçip parametrelerini JSON olarak doldurur. Bu JSON `lib/spec.ts` içinde doğrulanmadan hiçbir şey uygulanmaz ve kutular React bileşenleriyle düz metin olarak çizilir. Bu yüzden model sayfaya HTML ya da script enjekte edemez. Aynı yön Google'ın açık [A2UI](https://github.com/google/A2UI) standardında da var.
 
 | Dosya | Görevi |
 | --- | --- |
-| `lib/spec.ts` | Bileşen şeması, doğrulama, işlemlerin uygulanması, grafik ve özet hesapları |
-| `lib/agent/claude.ts` | Claude tool-use döngüsü (en fazla 6 adım, doğrulama hataları modele geri döner) |
-| `lib/agent/demo.ts` | Anahtarsız, kural tabanlı ajan (harcama, randevu, stok, yapılacaklar ve komutlar) |
-| `lib/agent/suggest.ts` | Sayfadaki eksiklerden sonraki adımı türeten öneri motoru (iki modda da çalışır) |
-| `lib/agent/profile.ts` | Kabul ve ret sayaçlarından tercih çıkarımı |
-| `lib/service.ts` | Sohbet, öneri kabul/ret, düzenleme, geri alma, sürümler |
-| `lib/store.ts` | Depo arayüzü. Üç uygulaması var: `store-supabase.ts` (canlı, Postgres RPC), `store-file.ts` (yerel geliştirme, `data/`), `store-local.ts` (Pages demosu, tarayıcı). Seçim `server-store.ts` içinde. |
-| `lib/local-api.ts`, `lib/api.ts` | Pages demosunda `/api` çağrılarını tarayıcı içinde karşılayan katman |
-| `lib/parts.ts`, `components/Atelier.tsx` | Raftaki boya tüpleri, palet ve stok kutusu |
-| `components/Tour.tsx` | "Nasıl çalışır?" simülasyonu (gerçek demo ajanıyla üretilen geçici kareler) |
-| `lib/auth.ts` | bcrypt ile şifre, imzalı JWT çerezi ile oturum |
-| `components/` | Sayfa, bileşenler, taslak öneriler, sohbet ve geçmiş paneli |
+| `lib/spec.ts` | Kutu şeması, ızgara yerleşimi, çakışma çözümü, doğrulama, işlemlerin uygulanması |
+| `lib/agent/llm.ts` | Gemini / OpenRouter karar ajanı, sistem istemi, çıktı ayrıştırma, yedeğe düşme |
+| `lib/agent/demo.ts`, `lib/agent/intent.ts` | Anahtarsız Türkçe niyet motoru (tarih, şehir, URL, liste ayrıştırma; Türkiye saati) |
+| `lib/agent/suggest.ts`, `profile.ts` | Bir sonraki adımı öneren motor ve kabul/ret sayaçlarından tercih çıkarımı |
+| `lib/service.ts` | Sohbet, önizleme önerisi, Evet/Hayır, düzenleme, geri alma, sürümler |
+| `lib/store*.ts` | Depo arayüzü: Supabase (canlı), dosya (yerel), localStorage (Pages demosu) |
+| `components/Board.tsx` | Izgara, sürükle-taşı, köşeden boyutlandır, canlı önizleme ve "Saklayayım mı?" |
+| `components/blocks.tsx` | Kutu bileşenleri (geri sayım, saat, hava, bağlantı, tablo, grafik…) |
+| `components/Atelier.tsx`, `Tour.tsx` | Şövale, raf (sürükle-bırak), palet, stok kutusu; "Nasıl çalışır?" simülasyonu |
+| `supabase/migrations/0001_blank_state.sql` | Tablolar ve `bs_*` RPC fonksiyonları |
+
+## Kurulum (Windows PowerShell)
+
+Gerekenler: Node.js 20 veya üstü. Uçtan uca testler için Python 3.10+.
+
+```powershell
+git clone https://github.com/sayko89/Blank-Slate.git
+cd Blank-Slate
+npm install
+copy .env.example .env.local
+# .env.local içine GEMINI_API_KEY yaz (ücretsiz: https://aistudio.google.com/apikey).
+# Boş bırakırsan uygulama kural motoruyla çalışır.
+npm run dev
+```
+
+`http://localhost:3000` adresini aç, hesap oluştur. Sol üstteki rozet hangi motorun çalıştığını gösterir.
+
+API anahtarları yalnızca `.env.local` dosyasında ve Vercel ortam değişkenlerinde durur; `.env` ve `.env.local` `.gitignore`'dadır ve repoda hiçbir anahtar yoktur.
+
+### Supabase ve Vercel
+
+1. Supabase'te `supabase/migrations/0001_blank_state.sql` dosyasını çalıştır; kendi gizli anahtarının SHA-256 özetini `private.app_config` tablosuna yaz (komut dosyanın sonunda).
+2. Vercel'de repoyu bağla ve ortam değişkenlerini ekle: `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `BLANK_STATE_DB_SECRET`, `BLANK_STATE_SESSION_SECRET` (32+ karakter) ve isteğe bağlı `GEMINI_API_KEY`.
+
+Güvenlik modeli: tablolara herkese açık anahtarla doğrudan erişim yok (RLS açık, politika yok). Sunucu yalnızca `bs_*` fonksiyonlarını çağırır; bunlar her çağrıda gizli anahtarı doğrular. `service_role` anahtarı kullanılmaz.
+
+## Testler ve sonuçlar
+
+```powershell
+npm test                                  # birim + altın set + şema + LLM katmanı
+npm run build; npx next start -p 3123     # ayrı bir pencerede
+python e2e/odev.py                        # Z1–Z9 uçtan uca
+python e2e/snapshot.py                    # ekran görüntüsü karşılaştırması
+$env:GEMINI_API_KEY="..."; npm run golden:llm   # altın seti gerçek modele karşı çalıştırır
+```
+
+| Test | Ne doğrular | Sonuç |
+| --- | --- | --- |
+| Birim testleri (`tests/core.test.mts`) | Şema doğrulama, normalize etme, servis akışı (Z3–Z7), Supabase deposu, Claude ajanı | 12 / 12 geçti |
+| Altın set (`tests/golden.json`, `tests/golden.test.mts`) | 10 niyetin doğru işlem (oluştur / güncelle / sil / taşı) ve doğru kutu türüne dönüşmesi; her sonucun şemaya ve ızgaraya uyması | 10 / 10 niyet doğru (kural motoru) |
+| Şema ve güvenlik | `javascript:` bağlantı reddi, çakışma çözümü, ızgara sınırları, Türkiye saatiyle tarih | geçti |
+| LLM katmanı | Bozuk / düz metin / katalog dışı çıktının reddi; Gemini isteğinin `temperature: 0` ve sabit modelle gitmesi; zaman aşımı ve 429'da yedeğe düşme | geçti (sahte ağ ile) |
+| Uçtan uca (`e2e/odev.py`) | Z1–Z9'un tamamı gerçek tarayıcıda: giriş, boş tuval, 4 kutu, bir Hayır, taşıma, boyutlandırma, iyileştirme, silme, yenileme sonrası kalıcılık, bozuk isteğe 400 | geçti |
+| Snapshot (`e2e/snapshot.py`) | Sabit saat ve sabit hava verisiyle aynı 4 kutulu tuvalin piksel piksel aynı çizilmesi (eşik %0,5) | geçti (3 ardışık çalıştırmada fark %0) |
+| Toplam | `npm test` | 18 / 18 |
+
+Her push'ta GitHub Actions hepsini çalıştırır ve ekran görüntülerini **Artifacts → ekran-goruntuleri** altına yükler. Altın setin gerçek LLM sonucu anahtar gerektirdiği için CI'da çalışmaz; `npm run golden:llm` bir sonuç tablosu basar.
+
+## Sorgu başına yaklaşık maliyet
+
+Sistem istemi yaklaşık 2.000 karakter (~700 token); tuvaldeki kutuların JSON'u eklenince bir istek tipik olarak 1.000–2.000 girdi token'ı ve 100–200 çıktı token'ı tutar.
+
+| Kurulum | Sorgu başına |
+| --- | --- |
+| Gemini Flash, ücretsiz katman (varsayılan) | **0 $** (dakika/gün kotası dolarsa kural motoruna düşülür) |
+| OpenRouter `:free` modelleri | **0 $** |
+| Gemini Flash, ücretli katman (ör. 1,50 $ / 1M girdi, 7,50 $ / 1M çıktı) | yaklaşık **0,003–0,005 $** (1.000 sorgu ≈ 3–5 $) |
+| Kural motoru (anahtarsız) | **0 $** |
+
+Barındırma Vercel Hobby ve Supabase Free katmanlarında ücretsizdir.
 
 ## Literatürle bağlantı
 
 | Çalışma | Projedeki karşılığı |
 | --- | --- |
-| [Generative UI: Definition and Design Space](https://arxiv.org/pdf/2612.10732) (2026): mevcut sistemlerin çoğunun oluşturulduktan sonra pek değişmeyen arayüzler ürettiğini gösteriyor | Blank State'in sayfası kalıcı ve zamanla büyüyor |
-| [Elicitive User Interfaces](https://arxiv.org/pdf/2609.23642) (KAIST, UCSD, 2026): tercihlerin çoğu arayüzün içindeki öneri işaretleriyle ortaya çıkıyor | Sayfanın içindeki taslak öneriler ve belirsiz istekte seçenek sunma |
-| Aynı çalışma: kullanıcılar öneri sıklığını tek ayarla yönetmeyi tercih ediyor | "Öneriler: Kapalı / Az / Çok" ayarı |
-| [Generative and Malleable UIs](https://arxiv.org/html/2503.04084v1) (CHI 2025): kod yerine veri modeli üretmek | JSON spec + bileşen kütüphanesi |
-| [Conversational Customization](https://arxiv.org/abs/2605.11149) (UIST 2026): geri alma, görünürlük ve güvenli deneme ihtiyacı | Sürüm geçmişi, karar günlüğü, geri al |
+| [Generative UI: Definition and Design Space](https://arxiv.org/pdf/2612.10732) (2026) | Oluşturulduktan sonra donmayan, zamanla büyüyen sayfa |
+| [Elicitive User Interfaces](https://arxiv.org/pdf/2609.23642) (2026) | Önizleme + onay; belirsiz istekte seçenek sunma; öneri sıklığı ayarı |
+| [Generative and Malleable UIs](https://arxiv.org/html/2503.04084v1) (CHI 2025) | Kod yerine veri modeli (JSON spec) üretmek |
+| [Conversational Customization](https://arxiv.org/abs/2605.11149) (UIST 2026) | Geri alma, sürüm geçmişi, güvenli deneme |
 
 ## Yol haritası
 
-- [x] Depoyu Supabase'e taşımak (kod hazır) ve Vercel'e yayınlamak
 - [ ] Sektöre özel başlangıç şablonları (kafe, klinik, öğrenci kulübü)
-- [ ] Spec biçimini A2UI ile uyumlu hale getirmek
-- [ ] Sayfayı salt okunur bir bağlantıyla paylaşmak
-- [ ] 3–5 gerçek işletmeyle saha denemesi ve kullanım ölçümü
+- [ ] Spec biçimini A2UI ile uyumlu hâle getirmek
+- [ ] Tuvali salt okunur bir bağlantıyla paylaşmak
+- [ ] 3–5 gerçek işletmeyle saha denemesi

@@ -7,7 +7,7 @@ export interface Proposal {
   description: string;  // neden faydalı olduğu
   ops: Op[];
   anchorId?: string;    // sayfada hangi bileşenin yanında görüneceği
-  source?: "gap" | "agent" | "choice";
+  source?: "gap" | "agent" | "choice" | "intent";
   createdAt: string;
 }
 

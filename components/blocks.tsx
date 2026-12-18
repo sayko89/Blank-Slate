@@ -1,7 +1,7 @@
 "use client";
 // Bileşen kütüphanesi: AI yalnızca bunları kullanabilir. Hepsi düz metin olarak çizilir;
 // model HTML ya da script enjekte edemez.
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   chartSeries, computeStat, newId, TYPE_LABELS,
   type CanvasComponent, type CanvasSpec, type Column, type ComponentPropsMap, type Op, type Row,
@@ -235,6 +235,132 @@ function Chart({ p, spec }: { p: ComponentPropsMap["chart"]; spec: CanvasSpec })
   );
 }
 
+// ---------- zaman ve dış veri kutuları ----------
+
+function useNow(intervalMs = 1000) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), intervalMs);
+    return () => clearInterval(t);
+  }, [intervalMs]);
+  return now;
+}
+
+function Countdown({ p }: { p: ComponentPropsMap["countdown"] }) {
+  const now = useNow(1000);
+  const target = new Date(p.target).getTime();
+  const start = new Date(p.start).getTime();
+  const left = Math.max(0, target - now);
+  const d = Math.floor(left / 86400000), h = Math.floor((left % 86400000) / 3600000);
+  const m = Math.floor((left % 3600000) / 60000), sec = Math.floor((left % 60000) / 1000);
+  const pct = target > start ? Math.min(100, Math.max(0, ((now - start) / (target - start)) * 100)) : 100;
+  const when = new Date(p.target).toLocaleString("tr-TR", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  return (
+    <div className="cd">
+      <p className="box-title">{p.title}</p>
+      {left === 0 ? <div className="cd-done">Zaman geldi.</div> : (
+        <div className="cd-digits" role="timer" aria-label={`${d} gün ${h} saat ${m} dakika kaldı`}>
+          {[[d, "gün"], [h, "saat"], [m, "dk"], [sec, "sn"]].map(([v, l]) => (
+            <span key={l as string}><b>{String(v).padStart(2, "0")}</b><small>{l}</small></span>
+          ))}
+        </div>
+      )}
+      <div className="stat-label">{when}</div>
+      {p.showProgress && (
+        <div className="stat-bar" role="progressbar" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100} aria-label="Geçen süre">
+          <span style={{ width: `${pct}%` }} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Clock({ p }: { p: ComponentPropsMap["clock"] }) {
+  const now = useNow(1000);
+  let time = "—", date = "";
+  try {
+    time = new Intl.DateTimeFormat("tr-TR", { timeZone: p.timeZone, hour: "2-digit", minute: "2-digit", second: "2-digit" }).format(now);
+    date = new Intl.DateTimeFormat("tr-TR", { timeZone: p.timeZone, weekday: "long", day: "numeric", month: "long" }).format(now);
+  } catch { /* geçersiz saat dilimi: kutu boş kalmasın */ }
+  return (
+    <div className="clock">
+      <p className="box-title">{p.title}</p>
+      <div className="clock-time">{time}</div>
+      <div className="stat-label">{date}</div>
+    </div>
+  );
+}
+
+const WMO: Record<number, string> = {
+  0: "Açık", 1: "Çoğunlukla açık", 2: "Parçalı bulutlu", 3: "Kapalı", 45: "Sisli", 48: "Kırağılı sis",
+  51: "Hafif çisenti", 53: "Çisenti", 55: "Yoğun çisenti", 61: "Hafif yağmur", 63: "Yağmurlu", 65: "Kuvvetli yağmur",
+  71: "Hafif kar", 73: "Karlı", 75: "Yoğun kar", 80: "Sağanak", 81: "Kuvvetli sağanak", 82: "Şiddetli sağanak",
+  95: "Gök gürültülü fırtına", 96: "Dolu ihtimalli fırtına", 99: "Dolu ihtimalli fırtına",
+};
+
+type WeatherState = { status: "loading" } | { status: "error"; msg: string } | { status: "ok"; temp: number; desc: string; max: number; min: number; wind: number; place: string };
+
+function Weather({ p }: { p: ComponentPropsMap["weather"] }) {
+  const [st, setSt] = useState<WeatherState>({ status: "loading" });
+  useEffect(() => {
+    let alive = true;
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 10000);
+    (async () => {
+      try {
+        let lat = p.latitude, lon = p.longitude, place = p.city;
+        if (lat === undefined || lon === undefined) {
+          const g = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(p.city)}&count=1&language=tr`, { signal: ctrl.signal }).then((r) => r.json());
+          const hit = g?.results?.[0];
+          if (!hit) throw new Error(`“${p.city}” adında bir yer bulunamadı.`);
+          lat = hit.latitude; lon = hit.longitude; place = [hit.name, hit.country].filter(Boolean).join(", ");
+        }
+        const f = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1`, { signal: ctrl.signal }).then((r) => {
+          if (!r.ok) throw new Error("Hava durumu servisi yanıt vermedi.");
+          return r.json();
+        });
+        if (!alive) return;
+        setSt({
+          status: "ok", place: place ?? p.city,
+          temp: Math.round(f.current.temperature_2m), desc: WMO[f.current.weather_code] ?? "—",
+          wind: Math.round(f.current.wind_speed_10m), max: Math.round(f.daily.temperature_2m_max[0]), min: Math.round(f.daily.temperature_2m_min[0]),
+        });
+      } catch (e) {
+        if (!alive) return;
+        const msg = (e as Error).name === "AbortError" ? "Hava durumu zaman aşımına uğradı. Birazdan tekrar dener." : (e as Error).message || "Hava durumu alınamadı.";
+        setSt({ status: "error", msg });
+      } finally { clearTimeout(timer); }
+    })();
+    return () => { alive = false; ctrl.abort(); clearTimeout(timer); };
+  }, [p.city, p.latitude, p.longitude]);
+  return (
+    <div className="wx">
+      <p className="box-title">Hava durumu · {st.status === "ok" ? st.place : p.city}</p>
+      {st.status === "loading" && <p className="stat-label">Yükleniyor…</p>}
+      {st.status === "error" && <p className="stat-warn" role="alert">{st.msg}</p>}
+      {st.status === "ok" && (
+        <>
+          <div className="wx-now"><b>{st.temp}°</b><span>{st.desc}</span></div>
+          <div className="stat-label">En yüksek {st.max}° · en düşük {st.min}° · rüzgâr {st.wind} km/sa</div>
+        </>
+      )}
+    </div>
+  );
+}
+
+function LinkBox({ p }: { p: ComponentPropsMap["link"] }) {
+  const host = (() => { try { return new URL(p.url).hostname.replace(/^www\./, ""); } catch { return p.url; } })();
+  return (
+    <div className="lnk">
+      <a href={p.url} target="_blank" rel="noopener noreferrer nofollow" className="lnk-a">
+        <span className="box-title">{p.title}</span>
+        <span className="stat-label">{host} ↗</span>
+      </a>
+      {p.note && <p className="para lnk-note">{p.note}</p>}
+    </div>
+  );
+}
+
 export function BlockBody({ c, spec, edit }: { c: CanvasComponent; spec: CanvasSpec; edit: Edit }) {
   const save = (field: string, label: string) => (v: string) => edit([{ op: "update", id: c.id, props: { [field]: v } }], `${label} düzenlendi`);
   switch (c.type) {
@@ -250,6 +376,10 @@ export function BlockBody({ c, spec, edit }: { c: CanvasComponent; spec: CanvasS
     case "stat": return <Stat p={c.props} spec={spec} />;
     case "chart": return <Chart p={c.props} spec={spec} />;
     case "divider": return <hr className="divider" />;
+    case "countdown": return <Countdown p={c.props} />;
+    case "clock": return <Clock p={c.props} />;
+    case "weather": return <Weather p={c.props} />;
+    case "link": return <LinkBox p={c.props} />;
   }
 }
 

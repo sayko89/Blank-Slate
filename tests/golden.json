@@ -1,0 +1,15 @@
+{
+  "aciklama": "Altın set: 10 kullanıcı niyeti ve beklenen karar. Her niyet boş bir tuvalde (ya da 'onceki' adımlardan sonra) çalıştırılır. Beklenen: hangi işlem (create/update/delete/move) ve hangi kutu türü.",
+  "niyetler": [
+    { "id": "g01", "mesaj": "Final sınavıma geri sayım koy: 15 Ocak 09:00", "beklenen": { "islem": "create", "tur": "countdown" } },
+    { "id": "g02", "mesaj": "İstanbul hava durumu", "beklenen": { "islem": "create", "tur": "weather" } },
+    { "id": "g03", "mesaj": "Bugünkü yapılacaklarım: rapor yaz, faturayı öde, spora git", "beklenen": { "islem": "create", "tur": "checklist", "enAz": 3 } },
+    { "id": "g04", "mesaj": "Seul'de saat kaç, bir saat ekle", "beklenen": { "islem": "create", "tur": "clock" } },
+    { "id": "g05", "mesaj": "Ders notlarım için https://ocw.mit.edu bağlantısını ekle", "beklenen": { "islem": "create", "tur": "link" } },
+    { "id": "g06", "mesaj": "Aylık harcamalarımı takip etmek istiyorum", "beklenen": { "islem": "create", "tur": "table" } },
+    { "id": "g07", "mesaj": "Kendime bir not bırak: annemi ara", "beklenen": { "islem": "create", "tur": "note" } },
+    { "id": "g08", "onceki": ["Final sınavıma geri sayım koy: 15 Ocak 09:00"], "mesaj": "Geri sayıma ilerleme çubuğu ekle", "beklenen": { "islem": "update", "tur": "countdown" } },
+    { "id": "g09", "onceki": ["İstanbul hava durumu"], "mesaj": "Hava durumunu sil", "beklenen": { "islem": "delete", "tur": "weather" } },
+    { "id": "g10", "onceki": ["Bugünkü yapılacaklarım: rapor yaz, faturayı öde, spora git"], "mesaj": "Yapılacaklar kutusunu büyüt", "beklenen": { "islem": "move", "tur": "checklist" } }
+  ]
+}

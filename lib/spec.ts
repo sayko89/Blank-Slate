@@ -25,16 +25,46 @@ export interface ComponentPropsMap {
   };
   chart: { title: string; tableId: string; labelColumn: string; valueColumn: string };
   divider: Record<string, never>;
+  /** Hedef tarihe geri sayım. showProgress: başlangıçtan hedefe ilerleme çubuğu. */
+  countdown: { title: string; target: string; start: string; showProgress: boolean };
+  /** Bir şehrin saati (IANA saat dilimi). */
+  clock: { title: string; timeZone: string };
+  /** Open-Meteo'dan anlık hava durumu (anahtar gerekmez). */
+  weather: { city: string; latitude?: number; longitude?: number };
+  /** Dış bağlantı (yalnızca http/https). */
+  link: { title: string; url: string; note: string };
 }
+
+/** Izgara konumu: 12 sütunlu tuvalde x,y (sütun/satır), w,h (genişlik/yükseklik). */
+export interface Layout { x: number; y: number; w: number; h: number }
+export const GRID_COLS = 12;
 
 export type ComponentType = keyof ComponentPropsMap;
 export const COMPONENT_TYPES = [
   "heading", "text", "note", "checklist", "table", "form", "stat", "chart", "divider",
+  "countdown", "clock", "weather", "link",
 ] as const satisfies readonly ComponentType[];
 
 export type CanvasComponent = {
-  [K in ComponentType]: { id: string; type: K; props: ComponentPropsMap[K] };
+  [K in ComponentType]: { id: string; type: K; props: ComponentPropsMap[K]; layout?: Layout };
 }[ComponentType];
+
+/** Her türün varsayılan ve en küçük boyutu (sütun × satır). */
+export const SIZES: Record<ComponentType, { w: number; h: number; minW: number; minH: number }> = {
+  heading: { w: 12, h: 1, minW: 3, minH: 1 },
+  text: { w: 6, h: 3, minW: 2, minH: 1 },
+  note: { w: 4, h: 2, minW: 2, minH: 1 },
+  checklist: { w: 4, h: 5, minW: 3, minH: 2 },
+  table: { w: 8, h: 6, minW: 4, minH: 3 },
+  form: { w: 4, h: 5, minW: 3, minH: 3 },
+  stat: { w: 3, h: 2, minW: 2, minH: 2 },
+  chart: { w: 6, h: 4, minW: 3, minH: 2 },
+  divider: { w: 12, h: 1, minW: 2, minH: 1 },
+  countdown: { w: 4, h: 3, minW: 3, minH: 2 },
+  clock: { w: 3, h: 2, minW: 2, minH: 2 },
+  weather: { w: 4, h: 3, minW: 3, minH: 2 },
+  link: { w: 3, h: 2, minW: 2, minH: 1 },
+};
 
 /** Tuvalin boya rengi (paletten seçilir). Grafik, özet çubuğu, başlık fırça çizgisi bu rengi kullanır. */
 export const ACCENTS = {
@@ -53,14 +83,16 @@ export const isAccent = (a: unknown): a is Accent => typeof a === "string" && a 
 export interface CanvasSpec { components: CanvasComponent[]; accent?: Accent }
 
 export type Op =
-  | { op: "add"; type: ComponentType; props: unknown; afterId?: string | null; id?: string }
+  | { op: "add"; type: ComponentType; props: unknown; afterId?: string | null; id?: string; layout?: Partial<Layout> }
   | { op: "update"; id: string; props: unknown }
   | { op: "remove"; id: string }
+  | { op: "move"; id: string; layout: Partial<Layout> }
   | { op: "theme"; accent: Accent };
 
 export const TYPE_LABELS: Record<ComponentType, string> = {
   heading: "başlık", text: "metin", note: "not", checklist: "yapılacaklar listesi",
   table: "tablo", form: "form", stat: "özet sayı", chart: "grafik", divider: "ayraç",
+  countdown: "geri sayım", clock: "saat", weather: "hava durumu", link: "bağlantı",
 };
 
 /** afterId olarak verilirse bileşen sayfanın en başına eklenir. */
@@ -167,8 +199,114 @@ function normProps<K extends ComponentType>(type: K, raw: unknown, prev?: Compon
       } as ComponentPropsMap[K];
     case "divider":
       return {} as ComponentPropsMap[K];
+    case "countdown": {
+      const target = isoDate(p.target ?? p.date ?? p.until);
+      if (!target) throw new OpError("Geri sayım için geçerli bir hedef tarih gerekiyor (ör. 2027-01-15T09:00).");
+      const start = isoDate(p.start) ?? new Date().toISOString();
+      return { title: str(p.title, "Geri sayım", 120), target, start, showProgress: p.showProgress === true } as ComponentPropsMap[K];
+    }
+    case "clock": {
+      const tz = str(p.timeZone ?? p.timezone, "Europe/Istanbul", 60);
+      if (!validTimeZone(tz)) throw new OpError(`Bilinmeyen saat dilimi: ${tz}. Örnek: Europe/Istanbul, Asia/Seoul`);
+      return { title: str(p.title, "Saat", 80), timeZone: tz } as ComponentPropsMap[K];
+    }
+    case "weather": {
+      const city = str(p.city, "", 80).trim();
+      if (!city) throw new OpError("Hava durumu için bir şehir adı gerekiyor.");
+      const out: ComponentPropsMap["weather"] = { city };
+      const lat = num(p.latitude), lon = num(p.longitude);
+      if (lat !== undefined && lon !== undefined && Math.abs(lat) <= 90 && Math.abs(lon) <= 180) { out.latitude = lat; out.longitude = lon; }
+      return out as ComponentPropsMap[K];
+    }
+    case "link": {
+      const url = safeUrl(p.url);
+      if (!url) throw new OpError("Bağlantı yalnızca http:// ya da https:// ile başlayan bir adres olabilir.");
+      return { title: str(p.title, new URL(url).hostname, 80), url, note: str(p.note, "", 200) } as ComponentPropsMap[K];
+    }
   }
   throw new Error(`Bilinmeyen bileşen türü: ${String(type)}`);
+}
+
+function isoDate(v: unknown): string | null {
+  if (typeof v !== "string" && typeof v !== "number") return null;
+  const d = new Date(v);
+  if (Number.isNaN(d.getTime())) return null;
+  const y = d.getFullYear();
+  return y >= 1970 && y <= 2200 ? d.toISOString() : null;
+}
+
+function validTimeZone(tz: string) {
+  try { new Intl.DateTimeFormat("tr-TR", { timeZone: tz }); return true; } catch { return false; }
+}
+
+/** Yalnızca http/https; javascript:, data: vb. reddedilir. */
+export function safeUrl(v: unknown): string | null {
+  if (typeof v !== "string") return null;
+  let s = v.trim();
+  if (!s) return null;
+  if (!/^[a-z][a-z0-9+.-]*:/i.test(s)) s = `https://${s}`;
+  try {
+    const u = new URL(s);
+    return u.protocol === "http:" || u.protocol === "https:" ? u.toString() : null;
+  } catch { return null; }
+}
+
+// ---------- ızgara yerleşimi ----------
+
+const overlaps = (a: Layout, b: Layout) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+
+export function clampLayout(type: ComponentType, l: Partial<Layout>, base?: Layout): Layout {
+  const sz = SIZES[type];
+  const int = (v: unknown, d: number) => (typeof v === "number" && Number.isFinite(v) ? Math.round(v) : d);
+  const w = Math.min(GRID_COLS, Math.max(sz.minW, int(l.w, base?.w ?? sz.w)));
+  const h = Math.min(16, Math.max(sz.minH, int(l.h, base?.h ?? sz.h)));
+  const x = Math.min(GRID_COLS - w, Math.max(0, int(l.x, base?.x ?? 0)));
+  const y = Math.min(400, Math.max(0, int(l.y, base?.y ?? 0)));
+  return { x, y, w, h };
+}
+
+/** w×h boyutundaki kutu için en üstteki boş yer. */
+export function firstFree(placed: Layout[], w: number, h: number): Layout {
+  for (let y = 0; y < 500; y++) {
+    for (let x = 0; x + w <= GRID_COLS; x++) {
+      const cand = { x, y, w, h };
+      if (!placed.some((p) => overlaps(p, cand))) return cand;
+    }
+  }
+  return { x: 0, y: 500, w, h };
+}
+
+/** Sabit kutuyla çakışan kutuları aşağı iter (yalnızca aşağı; kullanıcının yerleştirdiği yerler korunur). */
+export function resolveCollisions(components: CanvasComponent[], fixedId: string): CanvasComponent[] {
+  const fixed = components.find((c) => c.id === fixedId)!;
+  const placed: Layout[] = [fixed.layout!];
+  const others = components.filter((c) => c.id !== fixedId).sort((a, b) => a.layout!.y - b.layout!.y || a.layout!.x - b.layout!.x);
+  const moved = new Map<string, Layout>();
+  for (const o of others) {
+    const l = { ...o.layout! };
+    for (let guard = 0; guard < 200; guard++) {
+      const hit = placed.filter((p) => overlaps(p, l));
+      if (!hit.length) break;
+      l.y = Math.max(...hit.map((p) => p.y + p.h));
+    }
+    placed.push(l);
+    if (l.y !== o.layout!.y) moved.set(o.id, l);
+  }
+  return components.map((c) => (moved.has(c.id) ? ({ ...c, layout: moved.get(c.id)! } as CanvasComponent) : c));
+}
+
+/** Eski kayıtlarda (konumsuz) bileşenlere sırayla yer açar. Konumu olanlara dokunmaz. */
+export function ensureLayouts(spec: CanvasSpec): CanvasSpec {
+  if (spec.components.every((c) => c.layout)) return spec;
+  const placed: Layout[] = spec.components.filter((c) => c.layout).map((c) => c.layout!);
+  const components = spec.components.map((c) => {
+    if (c.layout) return c;
+    const sz = SIZES[c.type] ?? { w: 6, h: 3 };
+    const l = firstFree(placed, sz.w, sz.h);
+    placed.push(l);
+    return { ...c, layout: l } as CanvasComponent;
+  });
+  return { ...spec, components };
 }
 
 export function isComponentType(t: unknown): t is ComponentType {
@@ -188,17 +326,26 @@ export function applyOp(spec: CanvasSpec, op: Op): CanvasSpec {
 }
 
 function applyStructural(spec: CanvasSpec, op: Exclude<Op, { op: "theme" }>): CanvasSpec {
-  const components = [...spec.components];
+  const components = [...ensureLayouts(spec).components];
   if (op.op === "add") {
     if (!isComponentType(op.type)) throw new OpError(`Bilinmeyen bileşen türü: ${String(op.type)}`);
-    if (components.length >= 40) throw new OpError("Sayfada en fazla 40 bileşen olabilir.");
+    if (components.length >= 40) throw new OpError("Tuvalde en fazla 40 kutu olabilir.");
     const id = op.id && !components.some((c) => c.id === op.id) ? op.id : newId();
-    const comp = { id, type: op.type, props: normProps(op.type, op.props) } as CanvasComponent;
+    const sz = SIZES[op.type];
+    let layout: Layout;
+    const anchor = op.afterId && op.afterId !== START ? components.find((c) => c.id === op.afterId) : undefined;
+    if (op.layout && (op.layout.x !== undefined || op.layout.y !== undefined)) layout = clampLayout(op.type, op.layout);
+    else if (op.afterId === START) layout = clampLayout(op.type, { x: 0, y: 0, w: op.layout?.w, h: op.layout?.h });
+    else if (anchor) layout = clampLayout(op.type, { x: anchor.layout!.x, y: anchor.layout!.y + anchor.layout!.h, w: op.layout?.w, h: op.layout?.h });
+    else {
+      const w = clampLayout(op.type, op.layout ?? {}).w, h = clampLayout(op.type, op.layout ?? {}).h;
+      layout = firstFree(components.map((c) => c.layout!), w ?? sz.w, h ?? sz.h);
+    }
+    const comp = { id, type: op.type, props: normProps(op.type, op.props), layout } as CanvasComponent;
     checkRefs(comp, components);
-    const idx = op.afterId === START ? -1 : op.afterId ? components.findIndex((c) => c.id === op.afterId) : -2;
-    if (idx >= -1) components.splice(idx + 1, 0, comp);
-    else components.push(comp);
-    return { components };
+    // sıra: okuma düzeni (y, x) — erişilebilirlik ve mobil görünüm bunu kullanır
+    components.push(comp);
+    return { components: sortByPosition(resolveCollisions(components, id)) };
   }
   const idx = components.findIndex((c) => c.id === op.id);
   if (idx < 0) throw new OpError(`Bu kimlikle bir bileşen yok: ${op.id}`);
@@ -212,6 +359,10 @@ function applyStructural(spec: CanvasSpec, op: Exclude<Op, { op: "theme" }>): Ca
     return { components };
   }
   const cur = components[idx];
+  if (op.op === "move") {
+    components[idx] = { ...cur, layout: clampLayout(cur.type, op.layout, cur.layout) } as CanvasComponent;
+    return { components: sortByPosition(resolveCollisions(components, cur.id)) };
+  }
   const props = normProps(cur.type, op.props, cur.props as never);
   // tablo sütunu değiştiyse mevcut satırları yeni sütunlara uyarla
   const next = { ...cur, props } as CanvasComponent;
@@ -236,6 +387,10 @@ function checkRefs(comp: CanvasComponent, all: CanvasComponent[]) {
   }
   if (comp.type === "stat" && comp.props.column && !keys.includes(comp.props.column))
     throw new OpError(`Özet sütunu tabloda yok. Geçerli sütunlar: ${keys.join(", ")}`);
+}
+
+function sortByPosition(cs: CanvasComponent[]) {
+  return [...cs].sort((a, b) => a.layout!.y - b.layout!.y || a.layout!.x - b.layout!.x);
 }
 
 /** Applies ops in order; all-or-nothing. */
@@ -277,6 +432,11 @@ export function describeOp(op: Op, spec: CanvasSpec): string {
     return `${TYPE_LABELS[op.type] ?? op.type} eklendi${title ? `: “${str(title, "", 60)}”` : ""}`;
   }
   const c = spec.components.find((x) => x.id === op.id);
-  const name = c ? TYPE_LABELS[c.type] : "bileşen";
-  return op.op === "remove" ? `${name} kaldırıldı` : `${name} güncellendi`;
+  const name = c ? TYPE_LABELS[c.type] : "kutu";
+  if (op.op === "move") {
+    const before = c?.layout;
+    const resized = before && ((op.layout.w ?? before.w) !== before.w || (op.layout.h ?? before.h) !== before.h);
+    return `${name} ${resized ? "yeniden boyutlandırıldı" : "taşındı"}`;
+  }
+  return op.op === "remove" ? `${name} silindi` : `${name} güncellendi`;
 }

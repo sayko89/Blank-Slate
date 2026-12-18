@@ -14,7 +14,25 @@ export interface Part {
 const lastTable = (spec: CanvasSpec) =>
   [...spec.components].reverse().find((c): c is Extract<CanvasComponent, { type: "table" }> => c.type === "table");
 
+const inDays = (d: number) => { const x = new Date(); x.setDate(x.getDate() + d); x.setHours(9, 0, 0, 0); return x.toISOString(); };
+
 export const PARTS: Part[] = [
+  {
+    type: "countdown", label: "Geri sayım", hint: "Bir tarihe kalan süreyi gösterir", band: "#c84b73",
+    build: () => ({ op: { op: "add", type: "countdown", props: { title: "Geri sayım", target: inDays(30), showProgress: true } } }),
+  },
+  {
+    type: "clock", label: "Saat", hint: "Bir şehrin saatini gösterir", band: "#23262b",
+    build: () => ({ op: { op: "add", type: "clock", props: { title: "İstanbul", timeZone: "Europe/Istanbul" } } }),
+  },
+  {
+    type: "weather", label: "Hava", hint: "Bir şehrin anlık hava durumu", band: "#17807e",
+    build: () => ({ op: { op: "add", type: "weather", props: { city: "İstanbul" } } }),
+  },
+  {
+    type: "link", label: "Bağlantı", hint: "Sık açtığın bir sayfaya kısayol", band: "#3b6fb6",
+    build: () => ({ op: { op: "add", type: "link", props: { title: "GitHub", url: "https://github.com" } } }),
+  },
   {
     type: "heading", label: "Başlık", hint: "Sayfaya ya da bir bölüme ad ver", band: "#23262b",
     build: (s) => ({ op: { op: "add", type: "heading", props: { text: s.components.some((c) => c.type === "heading") ? "Yeni bölüm" : "Sayfam", level: s.components.some((c) => c.type === "heading") ? 2 : 1 } } }),
@@ -24,7 +42,7 @@ export const PARTS: Part[] = [
     build: () => ({ op: { op: "add", type: "text", props: { text: "" } } }),
   },
   {
-    type: "checklist", label: "Liste", hint: "İşaretleyerek ilerleyeceğin maddeler", band: "#2e7d4f",
+    type: "checklist", label: "Yapılacaklar", hint: "İşaretleyerek ilerleyeceğin maddeler", band: "#2e7d4f",
     build: () => ({ op: { op: "add", type: "checklist", props: { title: "Yapılacaklar", items: [] } } }),
   },
   {
