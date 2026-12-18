@@ -25,9 +25,9 @@ export default function Giris() {
   return (
     <div className="auth">
       <section className="auth-story">
-        <div className="brand"><Sprout size={26} /> filiz</div>
-        <h1>Boş bir sayfayla başla.</h1>
-        <p>Ne lazım olduğunu anlat. Filiz sayfanı kurar, her adımda bir sonrakini önerir; sen “ekle” ya da “geç” dersin. Sayfa seninle birlikte büyür.</p>
+        <div className="brand"><Sprout size={26} /> Blank State</div>
+        <h1>Boş bir tuvalle başla.</h1>
+        <p>Ne lazım olduğunu anlat. Blank State tuvalini kurar, her adımda bir sonrakini önerir; sen “ekle” ya da “geç” dersin. Tuval seninle birlikte büyür.</p>
         <div className="auth-demo" aria-hidden="true">
           <div className="sheet">
             <div className="h2" style={{ marginBottom: 14 }}>Aylık harcamalar</div>
@@ -47,7 +47,7 @@ export default function Giris() {
 
       <div className="auth-form-wrap">
         <form className="auth-form" onSubmit={submit}>
-          <h2>{mode === "login" ? "Sayfana dön" : "Sayfanı oluştur"}</h2>
+          <h2>{mode === "login" ? "Tuvaline dön" : "Tuvalini oluştur"}</h2>
           {mode === "register" && (
             <label>Adın<input name="name" autoComplete="given-name" required /></label>
           )}

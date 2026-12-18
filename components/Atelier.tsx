@@ -12,10 +12,12 @@ BAND.divider = "#8a8f98";
 export function Easel({ accent, children, ledge }: { accent: Accent; children: ReactNode; ledge: ReactNode }) {
   return (
     <div className="easel">
-      <div className="easel-crossbar" aria-hidden="true"><i /><i /><i /></div>
-      <div className="easel-mast" aria-hidden="true" />
-      <div className="easel-leg left" aria-hidden="true" />
-      <div className="easel-leg right" aria-hidden="true" />
+      <div className="easel-crossbar wood" aria-hidden="true"><i /><i /><i /></div>
+      <div className="easel-mast wood" aria-hidden="true" />
+      <div className="easel-leg back wood" aria-hidden="true" />
+      <div className="easel-leg left wood" aria-hidden="true" />
+      <div className="easel-leg right wood" aria-hidden="true" />
+      <div className="easel-lowbar wood" aria-hidden="true" />
       <article className="canvas" aria-label="Tuvalin" style={{ ["--accent" as string]: ACCENTS[accent].hex }}>
         {children}
       </article>
@@ -29,7 +31,7 @@ export function Ledge({ spec, busy, onAdd, notice }: {
 }) {
   return (
     <div className="ledge">
-      <div className="ledge-wood" aria-hidden="true" />
+      <div className="ledge-wood wood" aria-hidden="true" />
       <div className="tubes" role="toolbar" aria-label="Tuvale parça ekle">
         {PARTS.map((p) => {
           const r = p.build(spec);
@@ -49,7 +51,10 @@ export function Ledge({ spec, busy, onAdd, notice }: {
               }}
             >
               <span className="tube-crimp" aria-hidden="true" />
-              <span className="tube-body"><span className="tube-band" aria-hidden="true" />{p.label}</span>
+              <span className="tube-body">
+                <span className="tube-band" aria-hidden="true" />
+                <span className="tube-label">{p.label}<small aria-hidden="true">12 ml</small></span>
+              </span>
               <span className="tube-cap" aria-hidden="true" />
             </button>
           );
@@ -67,7 +72,12 @@ export function Palette({ accent, busy, onPick }: { accent: Accent; busy: boolea
     <section className="palette-card" aria-labelledby="palette-title">
       <h2 id="palette-title" className="stool-title">Renk</h2>
       <div className="palette" role="radiogroup" aria-label="Tuvalin rengi">
+        {/* önceki kullanımlardan kalan boya izleri */}
+        <span className="palette-smear" aria-hidden="true" style={{ left: "20%", top: "56%", width: 58, height: 22, background: "#1f4e9c" }} />
+        <span className="palette-smear" aria-hidden="true" style={{ left: "58%", top: "28%", width: 46, height: 18, background: "#c99400" }} />
+        <span className="palette-smear" aria-hidden="true" style={{ left: "62%", top: "64%", width: 52, height: 20, background: "#c84b73" }} />
         <span className="palette-hole" aria-hidden="true" />
+
         {(Object.keys(ACCENTS) as Accent[]).map((k, i) => (
           <button
             key={k}
@@ -82,7 +92,7 @@ export function Palette({ accent, busy, onPick }: { accent: Accent; busy: boolea
           />
         ))}
       </div>
-      <p className="stool-note">Seçtiğin renk grafiklere, özet çubuğuna ve başlığın altındaki fırça izine sürülür.</p>
+      <p className="stool-note">Bir boyaya dokun: tuvaldeki grafikler, özet çubuğu ve başlığın altındaki fırça izi o renge boyanır.</p>
     </section>
   );
 }
@@ -110,11 +120,11 @@ export function StockBox({ spec, onJump }: { spec: CanvasSpec; onJump: (id: stri
   return (
     <section className="stock-box" aria-labelledby="stock-title">
       <div className="stock-head">
-        <h2 id="stock-title" className="stool-title">Tuvaldekiler</h2>
+        <h2 id="stock-title" className="stool-title">Tüp kutusu: tuvaldekiler</h2>
         <span className="stock-sum">{spec.components.length} parça{tables ? ` · ${tables} tablo, ${rows} kayıt` : ""}</span>
       </div>
       {spec.components.length === 0 ? (
-        <p className="stock-empty">Kutu henüz boş. Raftan bir tüp seç ya da sohbete ne istediğini yaz.</p>
+        <p className="stock-empty">Kutu henüz boş. Tuvale eklediğin her parça burada, kaç kayıt içerdiğiyle birlikte görünür.</p>
       ) : (
         <ul className="stock-list">
           {spec.components.map((c) => (

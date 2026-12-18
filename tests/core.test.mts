@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { mkdtempSync } from "node:fs";
 
-process.env.FILIZ_DATA_DIR = mkdtempSync(path.join(os.tmpdir(), "filiz-test-"));
+process.env.BLANK_STATE_DATA_DIR = mkdtempSync(path.join(os.tmpdir(), "blankstate-test-"));
 
 const { setStore } = await import("../lib/store");
 const { FileStore } = await import("../lib/store-file");

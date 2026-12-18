@@ -3,8 +3,8 @@ import { newId } from "./spec";
 import { freshCanvas, type Store, type StoredUser } from "./store";
 import type { CanvasState } from "./types";
 
-const USERS = "filiz:users";
-const canvasKey = (id: string) => `filiz:canvas:${id}`;
+const USERS = "blankstate:users";
+const canvasKey = (id: string) => `blankstate:canvas:${id}`;
 
 function read<T>(key: string, fallback: T): T {
   try {

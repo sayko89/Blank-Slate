@@ -3,9 +3,10 @@
 import os
 from playwright.sync_api import sync_playwright
 import time
-BASE = os.environ.get("FILIZ_URL", "http://localhost:3123"); S = os.environ.get("SHOTS", "e2e/shots/"); os.makedirs(S, exist_ok=True)
+BASE = os.environ.get("BLANK_STATE_URL", "http://localhost:3123"); S = os.environ.get("SHOTS", "e2e/shots/"); os.makedirs(S, exist_ok=True)
 with sync_playwright() as p:
     b=p.chromium.launch(); pg=b.new_page(viewport={"width":1440,"height":900})
+    pg.add_init_script("localStorage.setItem('blankstate:tour-seen', '1')")
     errs=[]; pg.on("console", lambda m: m.type=="error" and errs.append(m.text))
     pg.goto(BASE+"/giris"); pg.get_by_role("button", name="Hesap oluştur").click()
     pg.get_by_label("Adın").fill("Kuaför"); pg.get_by_label("E-posta").fill(f"k{time.time()}@ornek.com"); pg.get_by_label("Şifre").fill("guclusifre1")

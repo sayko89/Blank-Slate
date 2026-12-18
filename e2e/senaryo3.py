@@ -3,9 +3,10 @@
 import os
 from playwright.sync_api import sync_playwright
 import time
-BASE = os.environ.get("FILIZ_URL", "http://localhost:3123"); S = os.environ.get("SHOTS", "e2e/shots/"); os.makedirs(S, exist_ok=True)
+BASE = os.environ.get("BLANK_STATE_URL", "http://localhost:3123"); S = os.environ.get("SHOTS", "e2e/shots/"); os.makedirs(S, exist_ok=True)
 with sync_playwright() as p:
     b=p.chromium.launch(); pg=b.new_page(viewport={"width":1440,"height":900})
+    pg.add_init_script("localStorage.setItem('blankstate:tour-seen', '1')")
     errs=[]; pg.on("console", lambda m: m.type=="error" and errs.append(m.text))
     pg.goto(BASE+"/giris"); pg.get_by_role("button", name="Hesap oluştur").click()
     pg.get_by_label("Adın").fill("Safiye"); pg.get_by_label("E-posta").fill(f"a{time.time()}@ornek.com"); pg.get_by_label("Şifre").fill("guclusifre1")
@@ -30,7 +31,7 @@ with sync_playwright() as p:
     pg.wait_for_timeout(2700)
     pg.screenshot(path=S+"22-atolye-dolu.png", full_page=True)
     pg.get_by_role("button", name="tablo Kayıtlar · 3 satır").first.click() if False else None
-    m=b.new_context(viewport={"width":390,"height":844}); m.add_cookies(pg.context.cookies()); mp=m.new_page(); mp.goto(BASE); mp.wait_for_timeout(600)
+    m=b.new_context(viewport={"width":390,"height":844}); m.add_cookies(pg.context.cookies()); m.add_init_script("localStorage.setItem('blankstate:tour-seen', '1')"); mp=m.new_page(); mp.goto(BASE); mp.wait_for_timeout(600)
     mp.screenshot(path=S+"23-mobil.png", full_page=True)
     print("errors", errs); assert not errs, errs; b.close()
 print("E2E3 OK")

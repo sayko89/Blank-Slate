@@ -9,7 +9,7 @@ import type { CanvasState } from "./types";
 
 export interface ApiResult { ok: boolean; status: number; data: any }
 
-const SESSION = "filiz:session";
+const SESSION = "blankstate:session";
 const ok = (data: unknown): ApiResult => ({ ok: true, status: 200, data });
 const fail = (status: number, error: string): ApiResult => ({ ok: false, status, data: { error } });
 const agent = new DemoAgent();

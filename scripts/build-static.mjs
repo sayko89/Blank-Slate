@@ -26,7 +26,7 @@ writeFileSync(
 );
 execSync("npx next build", {
   cwd: work, stdio: "inherit",
-  env: { ...process.env, NEXT_PUBLIC_FILIZ_STATIC: "1", NEXT_PUBLIC_BASE_PATH: basePath, NEXT_TELEMETRY_DISABLED: "1" },
+  env: { ...process.env, NEXT_PUBLIC_BLANK_STATE_STATIC: "1", NEXT_PUBLIC_BASE_PATH: basePath, NEXT_TELEMETRY_DISABLED: "1" },
 });
 rmSync(path.join(root, "out"), { recursive: true, force: true });
 cpSync(path.join(work, "out"), path.join(root, "out"), { recursive: true });

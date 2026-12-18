@@ -1,8 +1,8 @@
 {
-  "name": "filiz",
+  "name": "blank-state",
   "version": "0.1.0",
   "private": true,
-  "description": "Filiz — konuştukça büyüyen sayfa. AI forward deployed engineer prototipi.",
+  "description": "Blank State — konuştukça büyüyen tuval. AI forward deployed engineer prototipi.",
   "scripts": {
     "dev": "next dev",
     "build": "next build",

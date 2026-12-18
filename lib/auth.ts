@@ -5,15 +5,15 @@ import "./server-store";
 import { store } from "./store";
 import type { PublicUser } from "./types";
 
-const COOKIE = "filiz_session";
+const COOKIE = "blankstate_session";
 const MAX_AGE = 60 * 60 * 24 * 14; // 14 gün
 
 function secret() {
-  const s = process.env.FILIZ_SESSION_SECRET;
+  const s = process.env.BLANK_STATE_SESSION_SECRET;
   if (!s && process.env.NODE_ENV === "production") {
-    throw new Error("FILIZ_SESSION_SECRET ayarlanmalı (en az 32 karakter).");
+    throw new Error("BLANK_STATE_SESSION_SECRET ayarlanmalı (en az 32 karakter).");
   }
-  return new TextEncoder().encode(s ?? "filiz-yerel-gelistirme-anahtari-degistirin-lutfen");
+  return new TextEncoder().encode(s ?? "blankstate-yerel-gelistirme-anahtari-degistirin-lutfen");
 }
 
 export async function hashPassword(pw: string) {
