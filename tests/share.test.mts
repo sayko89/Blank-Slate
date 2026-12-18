@@ -24,7 +24,7 @@ test("paylaşım: bağlantı açılır, yalnızca tuvali gösterir, kapatınca �
 
   const shared = await svc.getShared(token);
   assert.ok(shared);
-  assert.equal(shared.spec.components.length, 6);
+  assert.equal(shared.spec.components.length, 7);
   assert.deepEqual(Object.keys(shared).sort(), ["spec", "updatedAt"], "sohbet, geçmiş, kullanıcı kimliği dışarı çıkmaz");
 
   await svc.setShare(uid, false);

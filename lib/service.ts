@@ -8,6 +8,7 @@ import { gapSuggestions } from "./agent/suggest";
 import { primaryType } from "./agent/profile";
 import { MAX_LOG, MAX_MESSAGES, MAX_VERSIONS, type CanvasState, type ChatMessage, type Proposal } from "./types";
 import { matchTemplate, type Template } from "./templates";
+import { A2UIError, fromA2UI } from "./a2ui";
 
 const now = () => new Date().toISOString();
 export const maxProposals = (s: CanvasState) => [0, 1, 3][s.profile.suggestionLevel];
@@ -243,6 +244,61 @@ export async function setSuggestionLevel(userId: string, level: 0 | 1 | 2) {
     const state = await store.getCanvas(userId);
     state.profile.suggestionLevel = level;
     if (level === 0) state.proposals = [];
+    await store.saveCanvas(state);
+    return state;
+  });
+}
+
+// ---------------------------------------------------------------- A2UI içe aktarma
+
+export const MAX_A2UI_BYTES = 512 * 1024;
+
+/**
+ * A2UI dosyasından gelen kutuları doğrudan eklemez: sohbetteki istek gibi önce önizleme olur ve
+ * "Saklayayım mı?" diye sorulur (Z4). Kimlikler yenilenir (mevcut kutularla çakışmasın), tablo bağları
+ * yeni kimliklere taşınır, kutular mevcut tuvalin altına yerleşir. Hatalı dosya tuvale dokunmaz;
+ * nedeni sohbette anlatılır (Z9).
+ */
+export async function importA2UI(userId: string, content: string, fileName = "A2UI dosyası") {
+  return withLock(userId, async () => {
+    const state = await store.getCanvas(userId);
+    const name = fileName.replace(/[\r\n]/g, " ").slice(0, 80);
+    pushMessage(state, { role: "user", text: `A2UI dosyasını içe aktar: ${name}` });
+    const fail = async (why: string) => {
+      pushMessage(state, { role: "assistant", text: `Bu dosyayı içe aktaramadım: ${why} Tuvaline dokunmadım.` });
+      await store.saveCanvas(state);
+      return state;
+    };
+    if (new TextEncoder().encode(content).length > MAX_A2UI_BYTES) return fail("Dosya 512 KB'tan büyük.");
+
+    let imported: CanvasSpec;
+    try {
+      imported = fromA2UI(content);
+    } catch (e) {
+      if (e instanceof A2UIError || e instanceof OpError) return fail(e.message);
+      throw e;
+    }
+    if (!imported.components.length) return fail("Dosyada tuvale eklenecek kutu yok.");
+
+    const ids = new Map(imported.components.map((c) => [c.id, newId(c.type === "table" ? "tbl" : "c")]));
+    const bottom = Math.max(0, ...ensureLayouts(state.spec).components.map((c) => c.layout!.y + c.layout!.h));
+    // Tablolar önce: grafik, özet, form ve kasa ancak var olan bir tabloya bağlanabilir.
+    const ordered = [...imported.components].sort((a, b) => Number(b.type === "table") - Number(a.type === "table"));
+    const ops: Op[] = ordered.map((c) => {
+      const props = { ...(c.props as Record<string, unknown>) };
+      if (typeof props.tableId === "string") props.tableId = ids.get(props.tableId) ?? props.tableId;
+      return { op: "add", id: ids.get(c.id), type: c.type, props, ...(c.layout ? { layout: { ...c.layout, y: c.layout.y + bottom } } : {}) } as Op;
+    });
+    if (!state.spec.components.length && imported.accent) ops.push({ op: "theme", accent: imported.accent });
+    try {
+      ops.reduce(applyOp, state.spec);
+    } catch (e) {
+      if (e instanceof OpError) return fail(e.message);
+      throw e;
+    }
+    const n = imported.components.length;
+    const [pid] = addProposals(state, [{ title: `A2UI dosyasından ${n} kutu`, description: name, ops, source: "intent" }]);
+    pushMessage(state, { role: "assistant", text: `${name} dosyasındaki ${n} kutuyu okudum; hepsi doğrulamadan geçti. Önizlemesi tuvalde. Saklayayım mı?`, proposalIds: [pid] });
     await store.saveCanvas(state);
     return state;
   });

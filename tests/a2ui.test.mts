@@ -59,3 +59,45 @@ test("a2ui: katalog v1.0 kurallarına uyar ve yayındaki dosyayla aynı", () => 
   const file = JSON.parse(readFileSync(new URL("../public/a2ui/catalog.json", import.meta.url), "utf8"));
   assert.deepEqual(file, JSON.parse(JSON.stringify(cat)), "npm run a2ui:catalog ile yeniden üret");
 });
+
+test("a2ui içe aktarma: önizleme olur, kimlikler yenilenir, tablo bağları korunur; bozuk dosya tuvale dokunmaz", async () => {
+  const { mkdtempSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  process.env.BLANK_STATE_DATA_DIR = mkdtempSync(join(tmpdir(), "bs-a2ui-"));
+  const { setStore } = await import("../lib/store");
+  const { FileStore } = await import("../lib/store-file");
+  setStore(new FileStore());
+  const svc = await import("../lib/service");
+  const uid = "u_imp";
+  const file = toA2UIJsonl(canvases[0]);
+
+  // Önce tuvalde başka bir kutu olsun: içe aktarılan kutular onun altına yerleşmeli ve kimlikler çakışmamalı.
+  let st = await svc.chat(uid, "İstanbul hava durumu");
+  st = await svc.respondToProposal(uid, st.proposals.at(-1)!.id, "accept");
+  const before = st.spec.components.length;
+
+  st = await svc.importA2UI(uid, file, "kafe.a2ui.jsonl");
+  assert.equal(st.spec.components.length, before, "onaydan önce kaydedilmez");
+  assert.match(st.messages.at(-1)!.text, /Saklayayım mı\?/);
+  st = await svc.respondToProposal(uid, st.proposals.at(-1)!.id, "accept");
+  assert.equal(st.spec.components.length, before + 7);
+
+  // Aynı dosya ikinci kez: kimlikler yine yeni, bağlar yeni tablolara gider
+  st = await svc.importA2UI(uid, file, "kafe.a2ui.jsonl");
+  st = await svc.respondToProposal(uid, st.proposals.at(-1)!.id, "accept");
+  const ids = st.spec.components.map((c) => c.id);
+  assert.equal(new Set(ids).size, ids.length, "kimlik çakışması yok");
+  const tables = new Set(st.spec.components.filter((c) => c.type === "table").map((c) => c.id));
+  for (const c of st.spec.components) if ("tableId" in c.props && c.props.tableId) assert.ok(tables.has(c.props.tableId));
+  const weather = st.spec.components.find((c) => c.type === "weather")!;
+  for (const c of st.spec.components) if (c !== weather) assert.ok(c.layout!.y >= weather.layout!.y + weather.layout!.h || c.layout!.y < weather.layout!.y || c.layout!.x >= weather.layout!.x + weather.layout!.w || c.layout!.x + c.layout!.w <= weather.layout!.x, "çakışmasız yerleşim");
+
+  // Bozuk ve yabancı katalog
+  const count = st.spec.components.length;
+  st = await svc.importA2UI(uid, "{bozuk", "bozuk.jsonl");
+  assert.match(st.messages.at(-1)!.text, /içe aktaramadım/);
+  st = await svc.importA2UI(uid, file.replace(/blankstate-eta\.vercel\.app\/a2ui\/catalog\.json/g, "baska.ornek/c.json"), "yabanci.jsonl");
+  assert.match(st.messages.at(-1)!.text, /içe aktaramadım/);
+  assert.equal(st.spec.components.length, count);
+});

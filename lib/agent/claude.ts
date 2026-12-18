@@ -23,6 +23,7 @@ Bileşen kataloğu (type → props):
 - clock: { title, timeZone: IANA }
 - weather: { city }
 - link: { title, url (yalnızca https/http), note }
+- register: { title, tableId, productColumn, qtyColumn?, amountColumn, dateColumn?, products: [{ name, price }] }  — kasa: ürün düğmeleri; satış bağlı tabloya satır olarak yazılır
 Tuval rengi (set_color): ${Object.entries(ACCENTS).map(([k, v]) => `${k} (${v.label})`).join(", ")}. Şu anki: ${"${ACCENT}"}
 Sütun key'leri küçük harf, Türkçe karaktersiz (ör. "tutar", "kategori").`;
 

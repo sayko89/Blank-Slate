@@ -124,7 +124,7 @@ export default function Workspace({ initial, user }: { initial: PublicState; use
           ))}
         </div>
         <button className="btn" onClick={() => call("/api/canvas/undo")} disabled={busy || S.versions.length <= 1}>Geri al</button>
-        <SharePanel spec={S.spec} token={S.share ?? null} busy={busy} setShare={(on) => call("/api/share", { on })} />
+        <SharePanel spec={S.spec} token={S.share ?? null} busy={busy} setShare={(on) => call("/api/share", { on })} importA2UI={(content, name) => call("/api/a2ui/import", { content, name })} />
         <span className="user-name">{user.name}</span>
         <button className="btn btn-quiet" onClick={async () => { await api("/api/auth/logout"); window.location.href = href("/giris"); }}>Çıkış</button>
       </header>

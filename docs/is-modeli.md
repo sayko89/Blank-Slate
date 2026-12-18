@@ -42,8 +42,8 @@ Kim, hangi anda, ne görüyor? Her senaryonun yanında durumu yazıyor:
 
 | # | Kullanıcı | An | Ne yapıyor | Ne görüyor | Durum |
 |---|---|---|---|---|---|
-| 1 | Kafe sahibi | Sabah açılışta | "Kafe şablonuyla başla" | Satış tablosu, günün cirosu (limitle), ürünlere göre grafik, stok, açılış listesi; önizleme ve **Saklayayım mı?** | Uygulamada çalışıyor |
-| 2 | Kafe sahibi | Kapanışta | "Limiti 15000 yap", satırları girer | Ciro kutusu hedefe göre doluyor; grafik kendiliğinden güncelleniyor | Uygulamada çalışıyor |
+| 1 | Kafe sahibi | Sabah açılışta | "Kafe şablonuyla başla" | Kasa, satış tablosu, günün cirosu (limitle), ürünlere göre grafik, stok, açılış listesi; önizleme ve **Saklayayım mı?** | Uygulamada çalışıyor |
+| 2 | Kafe sahibi | Gün içinde, kasada | Kasa kutusunda ürüne dokunur, **Satışı kaydet** der; akşam POS programının CSV'sini yükler; "Limiti 15000 yap" | Satış tabloya satır olarak düşer; ciro kutusu hedefe göre doluyor, grafik kendiliğinden güncelleniyor | Uygulamada çalışıyor |
 | 3 | Klinik sekreteri | Telefonda randevu alırken | "Yeni randevu" formunu doldurur | Randevu tablosu ve sayaç; gün sonu listesi | Uygulamada çalışıyor |
 | 4 | Klinikteki hekim | Gün içinde, kendi telefonunda | Sekreterin paylaştığı bağlantıyı açar | Aynı tuval, **salt okunur**; sohbet ve geçmiş görünmez | Uygulamada çalışıyor |
 | 5 | Öğrenci kulübü başkanı | Etkinlikten iki hafta önce | "Öğrenci kulübü şablonu", sonra bağlantıyı WhatsApp grubuna atar | Etkinlik geri sayımı, üye listesi, kayıt formu, hazırlık listesi | Uygulamada çalışıyor |
@@ -56,11 +56,11 @@ Kim, hangi anda, ne görüyor? Her senaryonun yanında durumu yazıyor:
 | | Blank State olmadan | Blank State ile |
 |---|---|---|
 | **Açılış** | Satışlar akşam deftere, belki haftada bir Excel'e geçer | Şablonla 6 kutulu bir panel; **Evet** deyince sabitlenir |
-| **Gün içi** | Ciro gün sonunda hesaplanır | Her satır girildikçe ciro kutusu ve grafik güncellenir; limit aşılınca uyarır |
+| **Gün içi** | Ciro gün sonunda hesaplanır | Kasa kutusunda ürüne dokunarak satış kaydedilir; ciro kutusu ve grafik anında güncellenir, limit aşılınca uyarır. POS programı varsa akşam CSV'si tek seferde aktarılır |
 | **Değişiklik** | Yeni sütun için Excel bilen birini bekler | "Satış tablosuna ödeme türü sütunu ekle" der; önizlemeyi görüp onaylar |
 | **Paylaşım** | Ortağına fotoğraf atar | Salt okunur bağlantıyı gönderir |
 
-**Dürüst not:** Kafe sahibinin kasadaki satışları buraya ayrıca girmesi ek iş. Kasa ve POS entegrasyonu yok; ödeme isteğini bunun belirleyip belirlemediği **varsayım** (V2).
+**Dürüst not:** Canlı bir POS ya da yazar kasa bağlantısı yok. Ya kasa kutusundan satış girilir ya da POS programının CSV dosyası yüklenir; ikisi de ek bir adım. İşletmenin bu adımı kabul edip etmediği ve ödeme isteğini ne kadar etkilediği **varsayım** (V2).
 
 ---
 

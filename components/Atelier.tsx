@@ -8,7 +8,7 @@ import type { Op } from "@/lib/spec";
 const nf = new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 1 });
 const BAND: Record<string, string> = Object.fromEntries(PARTS.map((p) => [p.type, p.band]));
 BAND.divider = "#8a8f98";
-BAND.countdown ??= "#c84b73"; BAND.clock ??= "#23262b"; BAND.weather ??= "#17807e"; BAND.link ??= "#1f4e9c";
+BAND.countdown ??= "#c84b73"; BAND.clock ??= "#23262b"; BAND.weather ??= "#17807e"; BAND.link ??= "#1f4e9c"; BAND.register ??= "#b8322a";
 
 export function Easel({ accent, children, ledge }: { accent: Accent; children: ReactNode; ledge: ReactNode }) {
   return (
@@ -193,6 +193,7 @@ function detail(c: CanvasComponent, spec: CanvasSpec): string {
     case "clock": return `${c.props.title} · ${c.props.timeZone}`;
     case "weather": return c.props.city;
     case "link": return c.props.title;
+    case "register": return `${c.props.title} · ${c.props.products.length} ürün`;
   }
 }
 

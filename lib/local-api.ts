@@ -59,6 +59,7 @@ export async function localApi(path: string, body: Record<string, unknown> = {})
       case "/api/proposals": st = await service.respondToProposal(user.id, String(body.id ?? ""), body.action === "accept" ? "accept" : "dismiss"); break;
       case "/api/canvas/edit": st = await service.userEdit(user.id, (Array.isArray(body.ops) ? body.ops : []) as Op[], String(body.reason ?? "Düzenleme")); break;
       case "/api/canvas/undo": st = await service.undo(user.id); break;
+      case "/api/a2ui/import": st = await service.importA2UI(user.id, String(body.content ?? ""), typeof body.name === "string" ? body.name : undefined); break;
       case "/api/canvas/restore": st = await service.restoreVersion(user.id, String(body.id ?? "")); break;
       case "/api/canvas/settings": st = await service.setSuggestionLevel(user.id, body.suggestionLevel === 0 || body.suggestionLevel === 1 ? body.suggestionLevel : 2); break;
       default: return fail(404, "Bilinmeyen işlem.");

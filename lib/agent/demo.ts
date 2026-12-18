@@ -6,6 +6,7 @@ import { ACCENTS, applyOp, newId, SIZES, START, type Accent, type CanvasComponen
 import type { Agent, AgentInput, AgentOutput, AppliedChange, DraftProposal } from "./types";
 import { chartFor, gapSuggestions, statFor } from "./suggest";
 import { countdownTitle, findCity, findUrl, listItems, lower, parseDate } from "./intent";
+import { guessColumns, productsFromTable } from "../pos";
 
 const today = () => new Date().toISOString().slice(0, 10);
 const day = (d: number) => { const x = new Date(); x.setDate(x.getDate() + d); return x.toISOString().slice(0, 10); };
@@ -65,6 +66,30 @@ function expenses(): Result {
         reason: "Harcamaları tarih, kategori ve tutarla takip etmek istedin",
       },
     ],
+  };
+}
+
+/** "Kasa ekle": varsa satış tablosuna bağlanır, ürünleri ve fiyatları tablodaki satışlardan çıkarır; yoksa tabloyla birlikte kurar. */
+function register(spec: CanvasSpec): Result {
+  const tables = spec.components.filter((c): c is Extract<CanvasComponent, { type: "table" }> => c.type === "table");
+  for (const t of [...tables].reverse()) {
+    const map = guessColumns(t.props.columns);
+    if (!map) continue;
+    const products = productsFromTable(t, map);
+    if (!products.length) continue;
+    const props = { title: "Kasa", tableId: t.id, ...map, products };
+    return {
+      changes: [{ op: { op: "add", type: "register", props, afterId: t.id }, reason: "Kullanıcı kasa istedi" }],
+      reply: `“${t.props.title}” tablosuna bağlı bir kasa hazırladım; ${products.length} ürünü ve fiyatını tablodaki satışlardan çıkardım. Ürüne dokunup satışı kaydedince tabloya satır olarak düşer.`,
+    };
+  }
+  const id = newId("tbl");
+  return {
+    changes: [
+      { op: { op: "add", id, type: "table", props: { title: "Satışlar", columns: [{ key: "urun", label: "Ürün", type: "text" }, { key: "adet", label: "Adet", type: "number" }, { key: "tutar", label: "Tutar (TL)", type: "number" }], rows: [] } }, reason: "Kasanın satışları yazacağı tablo" },
+      { op: { op: "add", type: "register", props: { title: "Kasa", tableId: id, productColumn: "urun", qtyColumn: "adet", amountColumn: "tutar", products: [{ id: "p1", name: "Ürün 1", price: 50 }, { id: "p2", name: "Ürün 2", price: 100 }] } }, reason: "Kullanıcı kasa istedi" },
+    ],
+    reply: "Bir kasa ve satışların yazılacağı tabloyu hazırladım. Ürün adlarını ve fiyatlarını sohbette söyleyebilirsin, ör. “kasaya ürün ekle: simit 20, ayran 30”.",
   };
 }
 
@@ -212,6 +237,16 @@ function edits(spec: CanvasSpec, msg: string, raw: string): Result | null {
   // "limiti 15000 yap": tür adı geçmese de limit bir özet kutusuna aittir.
   const target = editVerb ? (targetOf(spec, msg) ?? (/(limit|bütçe)[^\d]*\d/.test(msg) ? lastOf(spec, "stat") ?? null : null)) : null;
   if (!target) {
+    // "kasaya ürün ekle: simit 20, ayran 30"
+    const reg = lastOf(spec, "register");
+    const prodMatch = raw.match(/kasa\S*\s+(?:ürün\S*\s+)?(?:ekle|koy)\s*:?\s*(.+)$/i) ?? raw.match(/kasa\S*\s*:\s*(.+)$/i);
+    if (reg && prodMatch) {
+      const add = prodMatch[1].split(/,|;| ve /).map((x) => x.trim().match(/^(.+?)\s+(\d+(?:[.,]\d+)?)\s*(?:tl|₺)?$/i)).filter(Boolean)
+        .map((m, i) => ({ id: `p${reg.props.products.length + i + 1}`, name: m![1].charAt(0).toLocaleUpperCase("tr-TR") + m![1].slice(1), price: Number(m![2].replace(",", ".")) }));
+      if (!add.length) return { changes: [], reply: "Ürünleri ad ve fiyatla yazar mısın? Örneğin “kasaya ürün ekle: simit 20, ayran 30”.", skipGaps: true };
+      const keep = reg.props.products.filter((x) => !/^Ürün \d+$/.test(x.name) && !add.some((a) => lower(a.name) === lower(x.name)));
+      return { changes: [{ op: { op: "update", id: reg.id, props: { products: [...keep, ...add].slice(0, 24) } }, reason: "Kullanıcı kasaya ürün ekledi" }], reply: `Kasaya ${add.length} ürün ekledim.`, skipGaps: true };
+    }
     // "tabloya ödeme türü sütunu ekle" / "satış tablosuna ... sütunu ekle"
     const col = raw.match(/(?:^|\s)(?:\S*\s+)?tablo\S*\s+(.+?)\s+sütun\S*\s+(ekle|aç|koy)/i) ?? raw.match(/^(.+?)\s+sütun\S*\s+(ekle|aç|koy)/i);
     const tables = spec.components.filter((c): c is Extract<CanvasComponent, { type: "table" }> => c.type === "table");
@@ -296,6 +331,7 @@ export class DemoAgent implements Agent {
       else if (/geri\s*sayım|kaç gün|sayaç|countdown|kalan süre/.test(msg) || (/(sınav|final|vize|yılbaşı|doğum günü|teslim|tatil)/.test(msg) && parseDate(raw))) r = countdown(raw);
       else if (/hava( durumu)?|sıcaklık|yağmur|derece/.test(msg)) r = weather(raw);
       else if (/\bsaat(i|ini)?\b|saat kaç|kaçta|dünya saati/.test(msg)) r = clock(raw);
+      else if (/\bkasa|yazar kasa|\bpos\b|ödeme noktası/.test(msg)) r = register(spec);
       else if (/harcama|bütçe|gider|masraf/.test(msg)) r = expenses();
       else if (/randevu|kuaför|berber|müşteri|rezervasyon|klinik|salon/.test(msg)) r = appointments();
       else if (/stok|envanter|ürün|depo/.test(msg)) r = stock();
