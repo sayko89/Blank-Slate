@@ -1,26 +1,65 @@
-# Blank State: konuştukça büyüyen tuval
+<div align="center">
 
-[![Test ve ekran görüntüleri](https://github.com/sayko89/Blank-Slate/actions/workflows/ci.yml/badge.svg)](https://github.com/sayko89/Blank-Slate/actions/workflows/ci.yml)
-[![GitHub Pages demosu](https://github.com/sayko89/Blank-Slate/actions/workflows/pages.yml/badge.svg)](https://github.com/sayko89/Blank-Slate/actions/workflows/pages.yml)
+# 🎨 Blank State
 
-| | |
-| --- | --- |
-| **Canlı uygulama** | https://blankstate-eta.vercel.app (Vercel + Supabase; hesabın ve tuvalin veritabanında saklanır) |
-| **Demo videosu** | https://youtu.be/9RlWGgl25ow |
-| **Tarayıcı demosu** | https://sayko89.github.io/Blank-Slate/ (sunucusuz; veriler yalnızca senin tarayıcında kalır) |
-| **Ders** | YZM301, AI-native tuval ödevi (AI Forward Deployed Engineer kapsamı) |
+**Boş bir tuval. Ne istediğini yaz; sayfa seninle birlikte büyüsün.**
 
-Blank State boş bir tuvalle başlar. Kullanıcı giriş yapar ve ne istediğini bir cümleyle yazar: "Final sınavıma geri sayım koy", "İstanbul hava durumu", "Bugünkü yapılacaklarım: …". Yapay zekâ bu isteği bir **kutuya** (widget) çevirir ve tuvalde önizler: **"Saklayayım mı?"** Kullanıcı **Evet** derse kutu tuvale sabitlenir, **Hayır** derse iz bırakmadan kaybolur. Kutular sürüklenip taşınır, köşesinden büyütülür, yeni bir istekle iyileştirilir ya da silinir. Her şey kullanıcıya özel olarak saklanır; sayfa yenilense de yerinde durur.
+[![Canlı](https://img.shields.io/badge/canlı-blankstate--eta.vercel.app-1d2a44?style=for-the-badge)](https://blankstate-eta.vercel.app)
+[![Demo videosu](https://img.shields.io/badge/demo-YouTube-c4302b?style=for-the-badge&logo=youtube&logoColor=white)](https://youtu.be/9RlWGgl25ow)
+
+[![Testler](https://github.com/sayko89/Blank-Slate/actions/workflows/ci.yml/badge.svg)](https://github.com/sayko89/Blank-Slate/actions/workflows/ci.yml)
+[![Pages](https://github.com/sayko89/Blank-Slate/actions/workflows/pages.yml/badge.svg)](https://github.com/sayko89/Blank-Slate/actions/workflows/pages.yml)
+![Z1–Z9](https://img.shields.io/badge/Z1–Z9-otomatik%20test%20edildi-2e7d32)
+![Altın set](https://img.shields.io/badge/altın%20set-10%2F10-2e7d32)
+![Maliyet](https://img.shields.io/badge/sorgu%20başına-0%20%24%20(ücretsiz%20katman)-555)
+
+<img src="docs/demo.gif" alt="Blank State çalışırken: niyet yazılır, kutu önizlenir, Evet ile saklanır, Hayır ile atılır, kutular taşınır ve büyütülür, sayfa yenilenince her şey yerinde" width="820">
+
+<sub>Demo videosunun 3 kat hızlı hâli. Alttaki etiketler ödevin hangi maddesinin (Z1–Z9) gösterildiğini yazar.</sub>
+
+</div>
+
+---
+
+## 💡 Ne yapıyor?
+
+Kullanıcı giriş yapar ve **bomboş bir tuval** görür. Bir cümle yazar; yapay zekâ bunu bir **kutuya** çevirip tuvalde kesik çizgili bir önizleme olarak gösterir ve sorar: **"Saklayayım mı?"**
+
+| 1. Yaz | 2. Önizle | 3. Karar ver | 4. Şekillendir |
+| :---: | :---: | :---: | :---: |
+| "Final sınavıma geri sayım koy: 15 Ocak 09:00" | Kutu tuvalde kesik çizgiyle belirir | **Evet** sabitler, **Hayır** iz bırakmadan siler | Başlığından sürükle, köşesinden büyüt, "ilerleme çubuğu ekle" de |
+
+Tuval kullanıcıya özeldir ve Supabase'te saklanır: sayfayı yenilesen, başka cihazdan girsen de kutular aynı yerinde ve boyutunda durur.
+
+**Model kod yazmaz, karar verir.** Katalogdan bir kutu türü seçip parametrelerini JSON olarak doldurur; bu JSON doğrulanmadan hiçbir şey ekrana çıkmaz. Bu yüzden model sayfaya HTML ya da script enjekte edemez, çıktısı test edilebilir.
+
+## 🎬 "Nasıl çalışır?" simülasyonu
+
+İlk girişte uygulama kendini tanıtır: sahte bir imleç arayüzde dolaşır, sohbete yazar, önizlemeyi "Evet" ile saklar, kutuyu taşıyıp büyütür, raftan bir boya tüpü seçer ve paletten rengi değiştirir. Kullanıcının kendi tuvaline dokunulmaz; üst çubuktaki **Nasıl çalışır?** ile tekrar izlenebilir, Esc ile atlanır.
+
+<p align="center"><img src="docs/simulasyon.gif" alt="Uygulama içi simülasyon: sahte imleç adım adım akışı gösteriyor" width="760"></p>
+
+## 🖼️ Ekran görüntüleri
 
 | İlk giriş: boş tuval | Dört kutulu tuval |
 | --- | --- |
 | ![Boş tuval](docs/bos-tuval.png) | ![Dört kutulu tuval](docs/dort-kutu.png) |
-
-| Önizleme ve "Saklayayım mı?" | İyileştirme ve silmeden sonra |
-| --- | --- |
+| **Önizleme ve "Saklayayım mı?"** | **İyileştirme ve silmeden sonra** |
 | ![Önizleme](docs/onizleme-saklayayim-mi.png) | ![İyileştir ve sil](docs/iyilestir-sil.png) |
 
-## Ödev gereksinimleri (Z1–Z9)
+## ⚡ 30 saniyede dene
+
+1. https://blankstate-eta.vercel.app adresini aç, **Hesap oluştur**.
+2. Şunları sırayla yaz ve her birine **Evet** de:
+   - `Final sınavıma geri sayım koy: 15 Ocak 09:00`
+   - `İstanbul hava durumu`
+   - `Bugünkü yapılacaklarım: rapor yaz, faturayı öde, spora git`
+3. `Seul'de saat kaç, bir saat ekle` yaz ve bu sefer **Hayır** de.
+4. Bir kutuyu başlığından sürükle, sağ alt köşesinden büyüt.
+5. `Geri sayıma ilerleme çubuğu ekle`, sonra `Hava durumunu sil` yaz.
+6. Sayfayı yenile: her şey yerinde.
+
+## ✅ Ödev gereksinimleri (Z1–Z9)
 
 Her satır `e2e/odev.py` uçtan uca testinde otomatik olarak doğrulanır ve demo videosunda aynı sırayla görünür.
 
@@ -36,13 +75,13 @@ Her satır `e2e/odev.py` uçtan uca testinde otomatik olarak doğrulanır ve dem
 | Z8 | Canlıda | Vercel (https://blankstate-eta.vercel.app) ve GitHub Pages. |
 | Z9 | Güvenli hata yönetimi | Bozuk/katalog dışı model çıktısı reddedilir; LLM zaman aşımı (20 sn) ya da kota hatasında kural motoruna düşülür ve kullanıcıya söylenir; boş/bozuk istek 400 ile açıklanır; bağlantılar yalnızca http/https; hava servisi hatası kutunun içinde gösterilir. |
 
-## Kutu kataloğu
+## 🧩 Kutu kataloğu
 
 `note` (not), `checklist` (yapılacaklar), `countdown` (geri sayım, ilerleme çubuğu), `clock` (saat dilimiyle saat), `weather` (Open-Meteo ile anlık hava), `link` (bağlantı), `table` (tablo), `chart` (tablodan grafik), `stat` (toplam / ortalama, limit uyarısı), `form`, `heading`, `text`.
 
 Kutular sohbetten ya da şövalenin rafındaki boya tüplerinden eklenir: tüpe dokununca eklenir, tuvale sürükleyince bırakılan ızgara hücresine oturur.
 
-## Teknolojiler
+## 🛠️ Teknolojiler
 
 | Katman | Seçim |
 | --- | --- |
@@ -54,29 +93,44 @@ Kutular sohbetten ya da şövalenin rafındaki boya tüplerinden eklenir: tüpe 
 | Test | node:test + tsx (birim, altın set, şema), Playwright Python (Z1–Z9 uçtan uca, snapshot) |
 | CI | GitHub Actions |
 
-## Mimari
+## 🏗️ Mimari
 
+```mermaid
+flowchart TD
+    U([Kullanıcı]) -- "Final sınavıma geri sayım koy" --> API["/api/chat"]
+    API --> AG{Ajan}
+    AG -- anahtar var --> LLM["Gemini Flash / OpenRouter<br/>temperature 0, JSON karar"]
+    AG -- anahtar yok --> RM["Türkçe kural motoru"]
+    LLM -. "hata / zaman aşımı / bozuk çıktı" .-> RM
+    LLM --> V["spec.ts<br/>şema + ızgara doğrulaması"]
+    RM --> V
+    V -- geçersiz --> E["Anlaşılır hata mesajı (Z9)"]
+    V -- geçerli --> P["Önizleme<br/>Saklayayım mı?"]
+    P -- Evet --> DB[("Supabase<br/>bs_* RPC")]
+    P -- Hayır --> X["Atılır, ret sayılır"]
+    DB --> B["Board.tsx<br/>12 sütun ızgara"]
 ```
-Kullanıcı ── mesaj ──▶ /api/chat ──▶ service.chat()
-                                        │
-                                        ▼
-                Ajan seçimi (lib/agent/index.ts)
-     Gemini / OpenRouter ─(hata, zaman aşımı)─▶ kural motoru (yedek)
-                                        │  karar JSON'u: create | update | delete | move | clarify
-                                        ▼
-               spec.ts: işlemleri doğrular (tür, alanlar, URL, ızgara sınırları)
-                                        │
-                                        ▼
-                Önizleme önerisi (source: "intent") ── "Saklayayım mı?"
-                     │ Evet                                   │ Hayır
-                     ▼                                        ▼
-         tuval JSON + sürüm + günlük               atılır, ret sayacı artar
-                     │
-                     ▼
-    Supabase RPC (bs_save_canvas) ◀── kullanıcı kimliği + gizli anahtar
-                     │
-                     ▼
-     React: Board.tsx ızgarayı çizer; kutular kendi bileşenleriyle (blocks.tsx)
+
+```mermaid
+sequenceDiagram
+    actor K as Kullanıcı
+    participant T as Tuval
+    participant S as Sunucu
+    participant M as Model
+    participant D as Supabase
+    K->>T: "İstanbul hava durumu"
+    T->>S: POST /api/chat
+    S->>M: katalog + tuval + mesaj
+    M-->>S: {"action":"create","box":{"type":"weather",...}}
+    S->>S: doğrula, yerleşim bul
+    S-->>T: kesik çizgili önizleme
+    T->>K: Saklayayım mı?
+    K->>T: Evet
+    T->>S: POST /api/proposals (accept)
+    S->>D: bs_save_canvas
+    K->>T: kutuyu sürükle / köşeden büyüt
+    T->>S: move {x,y,w,h}
+    S->>D: kaydet (Z7)
 ```
 
 **Temel karar: yapay zekâ kod yazmaz, karar verir.** Model katalogdan bir kutu türü seçip parametrelerini JSON olarak doldurur. Bu JSON `lib/spec.ts` içinde doğrulanmadan hiçbir şey uygulanmaz ve kutular React bileşenleriyle düz metin olarak çizilir. Bu yüzden model sayfaya HTML ya da script enjekte edemez. Aynı yön Google'ın açık [A2UI](https://github.com/google/A2UI) standardında da var.
@@ -94,7 +148,11 @@ Kullanıcı ── mesaj ──▶ /api/chat ──▶ service.chat()
 | `components/Atelier.tsx`, `Tour.tsx` | Şövale, raf (sürükle-bırak), palet, stok kutusu; "Nasıl çalışır?" simülasyonu |
 | `supabase/migrations/0001_blank_state.sql` | Tablolar ve `bs_*` RPC fonksiyonları |
 
-## Kurulum (Windows PowerShell)
+## 💻 Kurulum
+
+<details>
+<summary><b>Yerelde çalıştırma (Windows PowerShell), Supabase ve Vercel</b></summary>
+
 
 Gerekenler: Node.js 20 veya üstü. Uçtan uca testler için Python 3.10+.
 
@@ -119,7 +177,9 @@ API anahtarları yalnızca `.env.local` dosyasında ve Vercel ortam değişkenle
 
 Güvenlik modeli: tablolara herkese açık anahtarla doğrudan erişim yok (RLS açık, politika yok). Sunucu yalnızca `bs_*` fonksiyonlarını çağırır; bunlar her çağrıda gizli anahtarı doğrular. `service_role` anahtarı kullanılmaz.
 
-## Testler ve sonuçlar
+</details>
+
+## 🧪 Testler ve sonuçlar
 
 ```powershell
 npm test                                  # birim + altın set + şema + LLM katmanı
@@ -141,7 +201,7 @@ $env:GEMINI_API_KEY="..."; npm run golden:llm   # altın seti gerçek modele kar
 
 Her push'ta GitHub Actions hepsini çalıştırır ve ekran görüntülerini **Artifacts → ekran-goruntuleri** altına yükler. Altın setin gerçek LLM sonucu anahtar gerektirdiği için CI'da çalışmaz; `npm run golden:llm` bir sonuç tablosu basar.
 
-## Sorgu başına yaklaşık maliyet
+## 💸 Sorgu başına yaklaşık maliyet
 
 Sistem istemi yaklaşık 2.000 karakter (~700 token); tuvaldeki kutuların JSON'u eklenince bir istek tipik olarak 1.000–2.000 girdi token'ı ve 100–200 çıktı token'ı tutar.
 
@@ -154,7 +214,7 @@ Sistem istemi yaklaşık 2.000 karakter (~700 token); tuvaldeki kutuların JSON'
 
 Barındırma Vercel Hobby ve Supabase Free katmanlarında ücretsizdir.
 
-## Literatürle bağlantı
+## 📚 Literatürle bağlantı
 
 | Çalışma | Projedeki karşılığı |
 | --- | --- |
@@ -163,9 +223,13 @@ Barındırma Vercel Hobby ve Supabase Free katmanlarında ücretsizdir.
 | [Generative and Malleable UIs](https://arxiv.org/html/2503.04084v1) (CHI 2025) | Kod yerine veri modeli (JSON spec) üretmek |
 | [Conversational Customization](https://arxiv.org/abs/2605.11149) (UIST 2026) | Geri alma, sürüm geçmişi, güvenli deneme |
 
-## Yol haritası
+## 🗺️ Yol haritası
 
 - [ ] Sektöre özel başlangıç şablonları (kafe, klinik, öğrenci kulübü)
 - [ ] Spec biçimini A2UI ile uyumlu hâle getirmek
 - [ ] Tuvali salt okunur bir bağlantıyla paylaşmak
 - [ ] 3–5 gerçek işletmeyle saha denemesi
+
+---
+
+<div align="center"><sub>YZM301 · AI Forward Deployed Engineer ödevi · Safiye Özkan</sub></div>
