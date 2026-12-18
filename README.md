@@ -3,7 +3,9 @@
 [![Test ve ekran görüntüleri](https://github.com/sayko89/Blank-Slate/actions/workflows/ci.yml/badge.svg)](https://github.com/sayko89/Blank-Slate/actions/workflows/ci.yml)
 [![GitHub Pages demosu](https://github.com/sayko89/Blank-Slate/actions/workflows/pages.yml/badge.svg)](https://github.com/sayko89/Blank-Slate/actions/workflows/pages.yml)
 
-**Canlı demo:** https://sayko89.github.io/Blank-Slate/ (tarayıcıda çalışır; hesabın ve tuvalin yalnızca senin tarayıcında saklanır)
+**Canlı uygulama:** https://blankstate-eta.vercel.app (Vercel + Supabase; hesabın ve tuvalin veritabanında saklanır)
+
+**Tarayıcı demosu:** https://sayko89.github.io/Blank-Slate/ (sunucusuz; veriler yalnızca senin tarayıcında saklanır)
 
 Blank State, boş bir sayfayla başlayan bir web uygulaması. Kullanıcı giriş yapar ve ne istediğini anlatır. Sayfa bu isteğe göre kendini kurar, ardından her adımda bir sonrakini önerir: "Kategori grafiği ekleyeyim mi?", "Aylık limit koyalım mı?" gibi. Kullanıcı **Ekle** ya da **Geç** der. Sayfa zamanla onun işine yarayan küçük bir araca dönüşür.
 
