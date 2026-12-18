@@ -6,7 +6,7 @@
 | | |
 | --- | --- |
 | **Canlı uygulama** | https://blankstate-eta.vercel.app (Vercel + Supabase; hesabın ve tuvalin veritabanında saklanır) |
-| **Demo videosu** | _YouTube bağlantısı buraya eklenecek_ |
+| **Demo videosu** | https://youtu.be/9RlWGgl25ow |
 | **Tarayıcı demosu** | https://sayko89.github.io/Blank-Slate/ (sunucusuz; veriler yalnızca senin tarayıcında kalır) |
 | **Ders** | YZM301, AI-native tuval ödevi (AI Forward Deployed Engineer kapsamı) |
 
