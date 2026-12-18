@@ -136,7 +136,7 @@ $env:GEMINI_API_KEY="..."; npm run golden:llm   # altın seti gerçek modele kar
 | Şema ve güvenlik | `javascript:` bağlantı reddi, çakışma çözümü, ızgara sınırları, Türkiye saatiyle tarih | geçti |
 | LLM katmanı | Bozuk / düz metin / katalog dışı çıktının reddi; Gemini isteğinin `temperature: 0` ve sabit modelle gitmesi; zaman aşımı ve 429'da yedeğe düşme | geçti (sahte ağ ile) |
 | Uçtan uca (`e2e/odev.py`) | Z1–Z9'un tamamı gerçek tarayıcıda: giriş, boş tuval, 4 kutu, bir Hayır, taşıma, boyutlandırma, iyileştirme, silme, yenileme sonrası kalıcılık, bozuk isteğe 400 | geçti |
-| Snapshot (`e2e/snapshot.py`) | Sabit saat ve sabit hava verisiyle aynı 4 kutulu tuvalin piksel piksel aynı çizilmesi (eşik %0,5) | geçti (3 ardışık çalıştırmada fark %0) |
+| Snapshot (`e2e/snapshot.py`) | Sabit saat ve sabit hava verisiyle aynı 4 kutulu tuvalin piksel piksel aynı çizilmesi (eşik %0,5). İlk çalıştırma `e2e/baseline/tuval.png` referansını üretir, sonrakiler ona karşı karşılaştırır; CI'da iki kez çalışır. | geçti (ardışık çalıştırmalarda fark %0) |
 | Toplam | `npm test` | 18 / 18 |
 
 Her push'ta GitHub Actions hepsini çalıştırır ve ekran görüntülerini **Artifacts → ekran-goruntuleri** altına yükler. Altın setin gerçek LLM sonucu anahtar gerektirdiği için CI'da çalışmaz; `npm run golden:llm` bir sonuç tablosu basar.
