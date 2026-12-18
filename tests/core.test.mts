@@ -136,3 +136,40 @@ test("claude ajanı: araç çağrılarını doğrular, hatayı modele geri bildi
   assert.match(toolResults[1].content, /Hata: Grafik sütunları tabloda yok/);
   assert.equal(toolResults[1].is_error, true);
 });
+
+test("supabase deposu: PostgREST istekleri doğru kurulur, e-posta çakışması tanınır", async () => {
+  const { SupabaseStore } = await import("../lib/store-supabase");
+  const db: { users: any[]; canvases: Map<string, any> } = { users: [], canvases: new Map() };
+  const calls: string[] = [];
+  const fake = (async (url: string, init: any = {}) => {
+    const u = new URL(url); const method = init.method ?? "GET"; calls.push(`${method} ${u.pathname}${u.search}`);
+    assert.equal(init.headers.apikey, "anahtar"); assert.equal(init.headers.Authorization, "Bearer anahtar");
+    const json = (b: unknown, status = 200) => new Response(b === null ? null : JSON.stringify(b), { status });
+    if (u.pathname.endsWith("/users")) {
+      if (method === "POST") {
+        const row = JSON.parse(init.body);
+        if (db.users.some((x) => x.email === row.email)) return json({ code: "23505" }, 409);
+        const full = { ...row, created_at: "2026-12-18T00:00:00Z" }; db.users.push(full); return json([full], 201);
+      }
+      const email = u.searchParams.get("email")?.replace("eq.", ""); const id = u.searchParams.get("id")?.replace("eq.", "");
+      return json(db.users.filter((x) => (email ? x.email === email : x.id === id)));
+    }
+    if (u.pathname.endsWith("/canvases")) {
+      if (method === "POST") { const row = JSON.parse(init.body); db.canvases.set(row.user_id, row.state); return json(null, 201); }
+      const id = u.searchParams.get("user_id")!.replace("eq.", "");
+      return json(db.canvases.has(id) ? [{ state: db.canvases.get(id) }] : []);
+    }
+    return json({}, 404);
+  }) as unknown as typeof fetch;
+
+  const s = new SupabaseStore("https://ornek.supabase.co/", "anahtar", fake);
+  const u = await s.createUser({ email: "Ayse@Ornek.com", name: "Ayşe", passwordHash: "h" });
+  assert.equal(u.email, "ayse@ornek.com");
+  await assert.rejects(s.createUser({ email: "ayse@ornek.com", name: "x", passwordHash: "h" }), /EMAIL_TAKEN/);
+  assert.equal((await s.findUserByEmail("AYSE@ornek.com"))?.id, u.id);
+  const fresh = await s.getCanvas(u.id);
+  assert.equal(fresh.spec.components.length, 0);
+  await s.saveCanvas({ ...fresh, spec: { components: [{ id: "h", type: "heading", props: { text: "Selam", level: 1 } }] } });
+  assert.equal((await s.getCanvas(u.id)).spec.components.length, 1);
+  assert.ok(calls.some((c) => c.startsWith("POST /rest/v1/canvases?on_conflict=user_id")));
+});

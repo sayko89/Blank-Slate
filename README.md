@@ -72,6 +72,23 @@ npm start
 
 Canlıda `BLANK_STATE_SESSION_SECRET` değişkenine en az 32 karakterlik rastgele bir değer vermek zorunlu.
 
+## Supabase ve Vercel ile canlıya alma
+
+Uygulama, `SUPABASE_URL` ve `SUPABASE_SERVICE_ROLE_KEY` tanımlıysa verileri Supabase'te (Postgres) tutar. Tanımlı değilse yerel `data/` klasörünü kullanır. Vercel'in dosya sistemi kalıcı olmadığı için orada Supabase zorunludur.
+
+1. **Supabase projesi:** [supabase.com](https://supabase.com) üzerinde yeni bir proje aç. SQL Editor'de `supabase/migrations/0001_blank_state.sql` dosyasını çalıştır. İki tablo oluşur: `users` ve `canvases`. Tarayıcıdan doğrudan erişim RLS ile kapalıdır.
+2. **Anahtarlar:** Project Settings → API bölümünden Project URL'i ve `service_role` anahtarını al. Bu anahtar yalnızca sunucuda kullanılır; asla istemciye ya da repoya koyma.
+3. **Vercel:** [vercel.com/new](https://vercel.com/new) adresinden bu GitHub reposunu içe aktar. Environment Variables bölümüne şunları ekle:
+
+   | Değişken | Değer |
+   | --- | --- |
+   | `SUPABASE_URL` | Supabase Project URL |
+   | `SUPABASE_SERVICE_ROLE_KEY` | Supabase `service_role` anahtarı |
+   | `BLANK_STATE_SESSION_SECRET` | En az 32 karakterlik rastgele bir metin |
+   | `ANTHROPIC_API_KEY` | İsteğe bağlı. Verilirse Claude, verilmezse demo ajanı çalışır. |
+
+4. **Deploy:** Deploy'a bas. Sonraki her `main` push'unda Vercel kendiliğinden yeniden yayınlar.
+
 ## Mimari
 
 ```
@@ -108,7 +125,7 @@ Hata olursa model hata mesajını görür ve düzeltir. Bileşenler React ile d�
 | `lib/agent/suggest.ts` | Sayfadaki eksiklerden sonraki adımı türeten öneri motoru (iki modda da çalışır) |
 | `lib/agent/profile.ts` | Kabul ve ret sayaçlarından tercih çıkarımı |
 | `lib/service.ts` | Sohbet, öneri kabul/ret, düzenleme, geri alma, sürümler |
-| `lib/store.ts` | Depo arayüzü. Sunucuda `store-file.ts` (`data/` klasörü), Pages demosunda `store-local.ts` (tarayıcı) kullanılır; Supabase/Postgres ile değiştirilebilir. |
+| `lib/store.ts` | Depo arayüzü. Üç uygulaması var: `store-supabase.ts` (canlı, Postgres), `store-file.ts` (yerel geliştirme, `data/`), `store-local.ts` (Pages demosu, tarayıcı). Seçim `server-store.ts` içinde. |
 | `lib/local-api.ts`, `lib/api.ts` | Pages demosunda `/api` çağrılarını tarayıcı içinde karşılayan katman |
 | `lib/parts.ts`, `components/Atelier.tsx` | Raftaki boya tüpleri, palet ve stok kutusu |
 | `components/Tour.tsx` | "Nasıl çalışır?" simülasyonu (gerçek demo ajanıyla üretilen geçici kareler) |
@@ -127,7 +144,7 @@ Hata olursa model hata mesajını görür ve düzeltir. Bileşenler React ile d�
 
 ## Yol haritası
 
-- [ ] Depoyu Supabase'e taşımak ve Vercel'e yayınlamak
+- [x] Depoyu Supabase'e taşımak (kod hazır) ve Vercel'e yayınlamak
 - [ ] Sektöre özel başlangıç şablonları (kafe, klinik, öğrenci kulübü)
 - [ ] Spec biçimini A2UI ile uyumlu hale getirmek
 - [ ] Sayfayı salt okunur bir bağlantıyla paylaşmak
