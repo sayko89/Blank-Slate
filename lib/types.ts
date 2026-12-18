@@ -50,6 +50,8 @@ export interface CanvasState {
   messages: ChatMessage[];
   log: LogEntry[];
   profile: PreferenceProfile;
+  /** Salt okunur paylaşım bağlantısı. Yoksa ya da null ise tuval paylaşılmıyor. */
+  share?: { token: string; createdAt: string } | null;
   updatedAt: string;
 }
 

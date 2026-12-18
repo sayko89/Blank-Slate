@@ -5,10 +5,13 @@ import type { PublicUser } from "@/lib/types";
 import type { Op } from "@/lib/spec";
 import { ACCENTS, TYPE_LABELS, type ComponentType } from "@/lib/spec";
 import Board from "./Board";
+import SharePanel from "./SharePanel";
 import { Easel, Ledge, Palette, StockBox } from "./Atelier";
 import Sprout from "./Sprout";
 import { api, href, STATIC } from "@/lib/api";
 import { shouldAutoStart, useTour } from "./Tour";
+
+import { TEMPLATES, templateMessage } from "@/lib/templates";
 
 const STARTERS = [
   "Final sınavıma geri sayım koy: 15 Ocak 09:00",
@@ -121,6 +124,7 @@ export default function Workspace({ initial, user }: { initial: PublicState; use
           ))}
         </div>
         <button className="btn" onClick={() => call("/api/canvas/undo")} disabled={busy || S.versions.length <= 1}>Geri al</button>
+        <SharePanel spec={S.spec} token={S.share ?? null} busy={busy} setShare={(on) => call("/api/share", { on })} />
         <span className="user-name">{user.name}</span>
         <button className="btn btn-quiet" onClick={async () => { await api("/api/auth/logout"); window.location.href = href("/giris"); }}>Çıkış</button>
       </header>
@@ -152,6 +156,15 @@ export default function Workspace({ initial, user }: { initial: PublicState; use
                   <p>Ne istediğini sohbete yaz: “Final sınavıma geri sayım koy”, “İstanbul hava durumu”, “Bugünkü yapılacaklarım”. Ya da aşağıdaki raftan bir tüpü tuvale sürükle.</p>
                   <div className="starters">
                     {STARTERS.map((s) => <button key={s} className="starter" disabled={busy} onClick={() => send(s)}>{s}</button>)}
+                  </div>
+                  <div className="templates" role="group" aria-label="Sektör şablonları">
+                    <span className="templates-label">ya da bir şablonla başla</span>
+                    {TEMPLATES.map((t) => (
+                      <button key={t.id} className="template" disabled={busy} onClick={() => send(templateMessage(t))}>
+                        <b>{t.name}</b>
+                        <span>{t.blurb}</span>
+                      </button>
+                    ))}
                   </div>
                   <button className="btn how" onClick={() => tour.start()}>Nasıl çalıştığını 30 saniyede izle</button>
                 </div>

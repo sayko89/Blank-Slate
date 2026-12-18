@@ -1,0 +1,554 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://blankstate-eta.vercel.app/a2ui/catalog.json",
+  "catalogId": "https://blankstate-eta.vercel.app/a2ui/catalog.json",
+  "protocolVersion": "1.0",
+  "title": "Blank State kataloğu",
+  "description": "Kullanıcının niyetinden kurulan, 12 sütunlu ızgaraya sabitlenen tuval kutuları.",
+  "instructions": "Kök bileşen Board'dur (id: root). Her kutu layout {x,y,w,h} ile 12 sütunlu ızgaraya yerleşir. Tablo satırları ve liste maddeleri veri modelinde tutulur ve @path ile bağlanır. Grafik, özet ve form bir DataTable'a id ile bağlanır.",
+  "components": {
+    "Board": {
+      "type": "object",
+      "description": "Tuvalin kendisi: çocuklarını 12 sütunlu ızgarada çizer.",
+      "properties": {
+        "component": {
+          "const": "Board"
+        },
+        "id": {
+          "type": "string"
+        },
+        "layout": {
+          "$ref": "#/$defs/GridLayout"
+        },
+        "columns": {
+          "const": 12
+        },
+        "children": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "accent": {
+          "type": "string",
+          "enum": [
+            "yesil",
+            "mavi",
+            "turkuaz",
+            "sari",
+            "pembe",
+            "kirmizi",
+            "mor",
+            "siyah"
+          ]
+        }
+      },
+      "required": [
+        "component",
+        "id",
+        "children"
+      ],
+      "additionalProperties": false
+    },
+    "Heading": {
+      "type": "object",
+      "description": "Başlık",
+      "properties": {
+        "component": {
+          "const": "Heading"
+        },
+        "id": {
+          "type": "string"
+        },
+        "layout": {
+          "$ref": "#/$defs/GridLayout"
+        },
+        "text": {
+          "type": "string"
+        },
+        "level": {
+          "enum": [
+            1,
+            2
+          ]
+        }
+      },
+      "required": [
+        "component",
+        "id",
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    "Paragraph": {
+      "type": "object",
+      "description": "Düz metin",
+      "properties": {
+        "component": {
+          "const": "Paragraph"
+        },
+        "id": {
+          "type": "string"
+        },
+        "layout": {
+          "$ref": "#/$defs/GridLayout"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "component",
+        "id",
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    "Note": {
+      "type": "object",
+      "description": "Renkli not kutusu",
+      "properties": {
+        "component": {
+          "const": "Note"
+        },
+        "id": {
+          "type": "string"
+        },
+        "layout": {
+          "$ref": "#/$defs/GridLayout"
+        },
+        "text": {
+          "type": "string"
+        },
+        "tone": {
+          "enum": [
+            "info",
+            "warning",
+            "success"
+          ]
+        }
+      },
+      "required": [
+        "component",
+        "id",
+        "text"
+      ],
+      "additionalProperties": false
+    },
+    "Checklist": {
+      "type": "object",
+      "description": "İşaretlenebilir maddeler",
+      "properties": {
+        "component": {
+          "const": "Checklist"
+        },
+        "id": {
+          "type": "string"
+        },
+        "layout": {
+          "$ref": "#/$defs/GridLayout"
+        },
+        "title": {
+          "type": "string"
+        },
+        "items": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/DataBinding"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "text": {
+                    "type": "string"
+                  },
+                  "done": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "id",
+                  "text",
+                  "done"
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "required": [
+        "component",
+        "id",
+        "items"
+      ],
+      "additionalProperties": false
+    },
+    "DataTable": {
+      "type": "object",
+      "description": "Satır eklenip silinebilen tablo",
+      "properties": {
+        "component": {
+          "const": "DataTable"
+        },
+        "id": {
+          "type": "string"
+        },
+        "layout": {
+          "$ref": "#/$defs/GridLayout"
+        },
+        "title": {
+          "type": "string"
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "key": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "type": {
+                "enum": [
+                  "text",
+                  "number",
+                  "date"
+                ]
+              }
+            },
+            "required": [
+              "key",
+              "label",
+              "type"
+            ]
+          }
+        },
+        "rows": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/DataBinding"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "object"
+              }
+            }
+          ]
+        }
+      },
+      "required": [
+        "component",
+        "id",
+        "columns",
+        "rows"
+      ],
+      "additionalProperties": false
+    },
+    "EntryForm": {
+      "type": "object",
+      "description": "Bir DataTable'a satır ekleyen form",
+      "properties": {
+        "component": {
+          "const": "EntryForm"
+        },
+        "id": {
+          "type": "string"
+        },
+        "layout": {
+          "$ref": "#/$defs/GridLayout"
+        },
+        "title": {
+          "type": "string"
+        },
+        "table": {
+          "type": "string"
+        },
+        "submitLabel": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "component",
+        "id",
+        "table"
+      ],
+      "additionalProperties": false
+    },
+    "Stat": {
+      "type": "object",
+      "description": "Tablodan hesaplanan özet sayı; limit aşılınca uyarır",
+      "properties": {
+        "component": {
+          "const": "Stat"
+        },
+        "id": {
+          "type": "string"
+        },
+        "layout": {
+          "$ref": "#/$defs/GridLayout"
+        },
+        "label": {
+          "type": "string"
+        },
+        "table": {
+          "type": "string"
+        },
+        "column": {
+          "type": "string"
+        },
+        "aggregate": {
+          "enum": [
+            "sum",
+            "count",
+            "avg"
+          ]
+        },
+        "value": {
+          "type": "number"
+        },
+        "unit": {
+          "type": "string"
+        },
+        "limit": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "component",
+        "id",
+        "label"
+      ],
+      "additionalProperties": false
+    },
+    "BarChart": {
+      "type": "object",
+      "description": "Bir DataTable'dan çubuk grafik",
+      "properties": {
+        "component": {
+          "const": "BarChart"
+        },
+        "id": {
+          "type": "string"
+        },
+        "layout": {
+          "$ref": "#/$defs/GridLayout"
+        },
+        "title": {
+          "type": "string"
+        },
+        "table": {
+          "type": "string"
+        },
+        "labelColumn": {
+          "type": "string"
+        },
+        "valueColumn": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "component",
+        "id",
+        "table",
+        "labelColumn",
+        "valueColumn"
+      ],
+      "additionalProperties": false
+    },
+    "Divider": {
+      "type": "object",
+      "description": "Ayırıcı çizgi",
+      "properties": {
+        "component": {
+          "const": "Divider"
+        },
+        "id": {
+          "type": "string"
+        },
+        "layout": {
+          "$ref": "#/$defs/GridLayout"
+        }
+      },
+      "required": [
+        "component",
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "Countdown": {
+      "type": "object",
+      "description": "Hedef tarihe geri sayım",
+      "properties": {
+        "component": {
+          "const": "Countdown"
+        },
+        "id": {
+          "type": "string"
+        },
+        "layout": {
+          "$ref": "#/$defs/GridLayout"
+        },
+        "title": {
+          "type": "string"
+        },
+        "target": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "start": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "showProgress": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "component",
+        "id",
+        "target"
+      ],
+      "additionalProperties": false
+    },
+    "Clock": {
+      "type": "object",
+      "description": "Bir saat dilimindeki saat",
+      "properties": {
+        "component": {
+          "const": "Clock"
+        },
+        "id": {
+          "type": "string"
+        },
+        "layout": {
+          "$ref": "#/$defs/GridLayout"
+        },
+        "title": {
+          "type": "string"
+        },
+        "timeZone": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "component",
+        "id",
+        "timeZone"
+      ],
+      "additionalProperties": false
+    },
+    "Weather": {
+      "type": "object",
+      "description": "Open-Meteo ile anlık hava durumu",
+      "properties": {
+        "component": {
+          "const": "Weather"
+        },
+        "id": {
+          "type": "string"
+        },
+        "layout": {
+          "$ref": "#/$defs/GridLayout"
+        },
+        "city": {
+          "type": "string"
+        },
+        "latitude": {
+          "type": "number"
+        },
+        "longitude": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "component",
+        "id",
+        "city"
+      ],
+      "additionalProperties": false
+    },
+    "LinkCard": {
+      "type": "object",
+      "description": "Dış bağlantı (yalnızca http/https)",
+      "properties": {
+        "component": {
+          "const": "LinkCard"
+        },
+        "id": {
+          "type": "string"
+        },
+        "layout": {
+          "$ref": "#/$defs/GridLayout"
+        },
+        "title": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https?://"
+        },
+        "note": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "component",
+        "id",
+        "url"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "$defs": {
+    "DataBinding": {
+      "type": "object",
+      "properties": {
+        "@path": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "@path"
+      ],
+      "additionalProperties": false
+    },
+    "GridLayout": {
+      "type": "object",
+      "properties": {
+        "x": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 11
+        },
+        "y": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "w": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 12
+        },
+        "h": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "w",
+        "h"
+      ]
+    }
+  }
+}

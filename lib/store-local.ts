@@ -44,4 +44,11 @@ export class LocalStore implements Store {
   async saveCanvas(state: CanvasState) {
     write(canvasKey(state.userId), { ...state, updatedAt: new Date().toISOString() });
   }
+  async findCanvasByShare(token: string) {
+    for (const u of read<StoredUser[]>(USERS, [])) {
+      const st = read<CanvasState | null>(canvasKey(u.id), null);
+      if (st?.share?.token === token) return st;
+    }
+    return null;
+  }
 }

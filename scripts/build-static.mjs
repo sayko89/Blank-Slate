@@ -11,11 +11,12 @@ const basePath = process.env.BASE_PATH ?? "";
 
 rmSync(work, { recursive: true, force: true });
 mkdirSync(work);
-for (const entry of ["app", "components", "lib", "package.json", "tsconfig.json"]) {
+for (const entry of ["app", "components", "lib", "public", "package.json", "tsconfig.json"]) {
   cpSync(path.join(root, entry), path.join(work, entry), { recursive: true });
 }
 symlinkSync(path.join(root, "node_modules"), path.join(work, "node_modules"), "dir");
 rmSync(path.join(work, "app", "api"), { recursive: true, force: true });
+rmSync(path.join(work, "app", "p"), { recursive: true, force: true }); // paylaşım sayfası sunucu ister
 writeFileSync(
   path.join(work, "app", "page.tsx"),
   `import StaticHome from "@/components/StaticHome";\nexport default function Home() { return <StaticHome />; }\n`,

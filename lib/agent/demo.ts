@@ -209,8 +209,22 @@ function edits(spec: CanvasSpec, msg: string, raw: string): Result | null {
   }
 
   const editVerb = /ilerleme|çubu|büyüt|küçült|genişlet|daralt|taşı|başlığ|tarih|ertele|şehr|listeye|limit|bütçe|yap\b|olsun|değiştir/.test(msg);
-  const target = editVerb ? targetOf(spec, msg) : null;
+  // "limiti 15000 yap": tür adı geçmese de limit bir özet kutusuna aittir.
+  const target = editVerb ? (targetOf(spec, msg) ?? (/(limit|bütçe)[^\d]*\d/.test(msg) ? lastOf(spec, "stat") ?? null : null)) : null;
   if (!target) {
+    // "tabloya ödeme türü sütunu ekle" / "satış tablosuna ... sütunu ekle"
+    const col = raw.match(/(?:^|\s)(?:\S*\s+)?tablo\S*\s+(.+?)\s+sütun\S*\s+(ekle|aç|koy)/i) ?? raw.match(/^(.+?)\s+sütun\S*\s+(ekle|aç|koy)/i);
+    const tables = spec.components.filter((c): c is Extract<CanvasComponent, { type: "table" }> => c.type === "table");
+    if (col && tables.length) {
+      const bare = col[1].replace(/^(tabloya|tablosuna)\s+/i, "").trim();
+      const label = bare.charAt(0).toLocaleUpperCase("tr-TR") + bare.slice(1);
+      const words = msg.split(/\s+/);
+      const table = tables.find((t) => words.some((w) => w.length > 3 && lower(t.props.title).includes(w.replace(/(sına|sine|ına|ine|na|ne|ya|ye)$/, "")))) ?? tables[0];
+      if (table.props.columns.some((c) => lower(c.label) === lower(label))) return { changes: [], reply: `“${table.props.title}” tablosunda zaten “${label}” sütunu var.`, skipGaps: true };
+      const type = /tutar|adet|fiyat|miktar|sayı|ücret|puan|yaş|sınıf/.test(lower(label)) ? "number" : /tarih|gün/.test(lower(label)) ? "date" : "text";
+      const key = lower(label).replace(/ç/g, "c").replace(/ğ/g, "g").replace(/ı/g, "i").replace(/ö/g, "o").replace(/ş/g, "s").replace(/ü/g, "u").replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "") || "sutun";
+      return { changes: [{ op: { op: "update", id: table.id, props: { columns: [...table.props.columns, { key, label, type }] } }, reason: "Kullanıcı sütun istedi" }], reply: `“${table.props.title}” tablosuna “${label}” sütununu ekledim.`, skipGaps: true };
+    }
     // tablo bağlantılı eklemeler: "grafik ekle", "form ekle", "toplamı göster"
     const table = lastOf(spec, "table");
     const t = typeIn(msg);

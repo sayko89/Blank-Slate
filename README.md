@@ -58,6 +58,53 @@ Tuval kullanıcıya özeldir ve Supabase'te saklanır: sayfayı yenilesen, başk
 4. Bir kutuyu başlığından sürükle, sağ alt köşesinden büyüt.
 5. `Geri sayıma ilerleme çubuğu ekle`, sonra `Hava durumunu sil` yaz.
 6. Sayfayı yenile: her şey yerinde.
+7. İstersen **Paylaş** ile salt okunur bir bağlantı oluştur ve gizli sekmede aç. Yeni bir hesapta da **Kafe** şablon kartıyla başlayabilirsin.
+
+## Sektör şablonları, paylaşım ve A2UI
+
+| Sektör şablonu | Salt okunur paylaşım |
+| --- | --- |
+| ![Kafe şablonu: satışlar, ciro, grafik, stok, açılış listesi](docs/sablon-kafe.png) | ![Paylaşılan tuval: düzenleme araçları ve sohbet yok](docs/paylasilan-tuval.png) |
+
+- **Sektör şablonları:** Boş tuvalde Kafe, Klinik ve Öğrenci kulübü kartları var; sohbette "Bir kafe işletiyorum, panel kur" demek de yeter. Şablon da tek bir önizleme olarak gelir ve **Saklayayım mı?** diye sorar; ilk giriş yine boş tuvalle başlar. Şablonlar modeli çağırmaz: deterministik, ücretsiz ve test edilir (`lib/templates.ts`).
+- **Salt okunur bağlantı:** Üst çubuktaki **Paylaş** ile tuval `/p/<jeton>` adresinden düzenlenemez biçimde paylaşılır. Sohbet, geçmiş ve hesap bilgisi dışarı çıkmaz. Paylaşım kapatılınca bağlantı hemen 404 verir; tekrar açınca yeni bir jeton üretilir. Jeton 144 bit rastgeledir; veritabanında yine gizli anahtarla korunan bir fonksiyonla aranır (`supabase/migrations/0002_share.sql`).
+- **A2UI uyumu:** Tuval, Google'ın açık [A2UI 1.0](https://a2ui.org) standardındaki mesajlar olarak dışa aktarılır (Paylaş → A2UI dosyasını indir) ve aynı mesajlardan geri kurulabilir. Kutular Blank State'in yayındaki [A2UI kataloğuyla](https://blankstate-eta.vercel.app/a2ui/catalog.json) tanımlı; tablo satırları ve liste maddeleri bileşenin içinde değil veri modelinde tutulur ve `@path` ile bağlanır. İçe aktarılan her kutu aynı doğrulamadan geçer, yani başka bir ajanın A2UI çıktısı da güvensiz bağlantı ya da katalog dışı bileşen getiremez (`lib/a2ui.ts`).
+
+<details>
+<summary><b>Örnek A2UI çıktısı</b></summary>
+
+```jsonl
+{"version":"1.0","createSurface":{"surfaceId":"blank-state","catalogId":"https://blankstate-eta.vercel.app/a2ui/catalog.json"}}
+{"version":"1.0","updateDataModel":{"surfaceId":"blank-state","path":"/","value":{"tables":{"tbl_1":{"rows":[{"id":"r1","urun":"Latte","adet":31,"tutar":3565}]}},"checklists":{}}}}
+{"version":"1.0","updateComponents":{"surfaceId":"blank-state","components":[{"id":"root","component":"Board","columns":12,"children":["tbl_1","c_2"]},{"id":"tbl_1","component":"DataTable","layout":{"x":0,"y":2,"w":7,"h":6},"title":"Bugünkü satışlar","columns":[{"key":"urun","label":"Ürün","type":"text"},{"key":"adet","label":"Adet","type":"number"},{"key":"tutar","label":"Tutar (TL)","type":"number"}],"rows":{"@path":"/tables/tbl_1/rows"}},{"id":"c_2","component":"Stat","layout":{"x":7,"y":2,"w":5,"h":2},"label":"Günün cirosu","table":"tbl_1","column":"tutar","aggregate":"sum","unit":"TL","limit":12000}]}}
+```
+
+</details>
+
+## İş modeli
+
+**Blank State, küçük işletmelerin ve öğrenci topluluklarının Excel'e ya da pahalı bir yazılıma geçmeden, ne istediklerini Türkçe söyleyerek kendi çalışma sayfalarını kurmasını sağlar. Bireysel kullanım ücretsizdir; işletmeler kullanıcı başına değil işletme başına sabit aylık ücret öder, isteyen işletme bir defalık kurulum ziyareti (insan FDE) satın alır.**
+
+| | |
+| --- | --- |
+| Ödeyen müşteri | 1–9 çalışanlı hizmet işletmeleri: kafe, klinik ve muayenehane, kurs, küçük dükkân |
+| Ücretsiz kullanıcı | Öğrenciler ve kulüpler; ilk kullanıcılar ve işletmelere ulaşan kanal |
+| Ana gelir (varsayım) | İşletme planı: işletme başına aylık 249 TL |
+| Yan gelir (varsayım) | Kurulum ziyareti: bir kişi işletmeye gidip tuvali kendi verileriyle kurar, bir defalık 1.500 TL |
+| Maliyet | Sorgu başına 0 $ (ücretsiz katman) ile ≈0,003–0,005 $ (ücretli katman) |
+| İlk hedef (12 ay, varsayım) | Bir kampüs çevresinde 20 ücretsiz kulüp, 10 ödeyen işletme |
+
+**Kullanım senaryoları**, kim hangi anda ne görüyor:
+
+| Kullanıcı | An | Ne görüyor | Durum |
+| --- | --- | --- | --- |
+| Kafe sahibi | Sabah açılışta | Kafe şablonu: satış tablosu, limitli ciro kutusu, grafik, stok, açılış listesi | Uygulamada çalışıyor |
+| Klinik sekreteri | Telefonda randevu alırken | Randevu tablosu, kayıt formu, sayaç, gün sonu listesi | Uygulamada çalışıyor |
+| Klinikteki hekim | Gün içinde, telefonunda | Aynı tuval, salt okunur bağlantıyla | Uygulamada çalışıyor |
+| Öğrenci kulübü başkanı | Etkinlikten önce | Geri sayım, üye listesi, kayıt formu; bağlantı WhatsApp grubunda | Uygulamada çalışıyor |
+| İşletme + kurulum ekibi | Satın almadan sonra | İşletmenin kendi verileriyle kurulmuş tuval | Plan, varsayım |
+
+Değer önerisi, gelir ve birim ekonomisi, pazar (TÜİK verileriyle), rakipler, pazara giriş ve sınanacak varsayımlar ile eşikleri: **[docs/is-modeli.md](docs/is-modeli.md)**
 
 ## Ödev gereksinimleri (Z1–Z9)
 
@@ -146,7 +193,10 @@ sequenceDiagram
 | `components/Board.tsx` | Izgara, sürükle-taşı, köşeden boyutlandır, canlı önizleme ve "Saklayayım mı?" |
 | `components/blocks.tsx` | Kutu bileşenleri (geri sayım, saat, hava, bağlantı, tablo, grafik…) |
 | `components/Atelier.tsx`, `Tour.tsx` | Şövale, raf (sürükle-bırak), palet, stok kutusu; "Nasıl çalışır?" simülasyonu |
-| `supabase/migrations/0001_blank_state.sql` | Tablolar ve `bs_*` RPC fonksiyonları |
+| `supabase/migrations/` | Tablolar, `bs_*` RPC fonksiyonları ve paylaşım jetonuyla arama |
+| `lib/templates.ts` | Kafe, klinik ve öğrenci kulübü şablonları |
+| `lib/a2ui.ts`, `public/a2ui/catalog.json` | A2UI 1.0 dışa/içe aktarma ve Blank State kataloğu |
+| `app/p/[token]`, `components/SharedCanvas.tsx` | Salt okunur paylaşım sayfası |
 
 ## Kurulum
 
@@ -172,7 +222,7 @@ API anahtarları yalnızca `.env.local` dosyasında ve Vercel ortam değişkenle
 
 ### Supabase ve Vercel
 
-1. Supabase'te `supabase/migrations/0001_blank_state.sql` dosyasını çalıştır; kendi gizli anahtarının SHA-256 özetini `private.app_config` tablosuna yaz (komut dosyanın sonunda).
+1. Supabase'te `supabase/migrations/` içindeki iki dosyayı sırayla (`0001_blank_state.sql`, `0002_share.sql`) çalıştır; kendi gizli anahtarının SHA-256 özetini `private.app_config` tablosuna yaz (komut dosyanın sonunda).
 2. Vercel'de repoyu bağla ve ortam değişkenlerini ekle: `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `BLANK_STATE_DB_SECRET`, `BLANK_STATE_SESSION_SECRET` (32+ karakter) ve isteğe bağlı `GEMINI_API_KEY`.
 
 Güvenlik modeli: tablolara herkese açık anahtarla doğrudan erişim yok (RLS açık, politika yok). Sunucu yalnızca `bs_*` fonksiyonlarını çağırır; bunlar her çağrıda gizli anahtarı doğrular. `service_role` anahtarı kullanılmaz.
@@ -182,22 +232,27 @@ Güvenlik modeli: tablolara herkese açık anahtarla doğrudan erişim yok (RLS 
 ## Testler ve sonuçlar
 
 ```powershell
-npm test                                  # birim + altın set + şema + LLM katmanı
+npm test                                  # birim, altın set, şema, LLM katmanı, şablonlar, A2UI, paylaşım
 npm run build; npx next start -p 3123     # ayrı bir pencerede
 python e2e/odev.py                        # Z1–Z9 uçtan uca
+python e2e/yol_haritasi.py                # şablon, paylaşım bağlantısı, A2UI indirme
 python e2e/snapshot.py                    # ekran görüntüsü karşılaştırması
 $env:GEMINI_API_KEY="..."; npm run golden:llm   # altın seti gerçek modele karşı çalıştırır
 ```
 
 | Test | Ne doğrular | Sonuç |
 | --- | --- | --- |
-| Birim testleri (`tests/core.test.mts`) | Şema doğrulama, normalize etme, servis akışı (Z3–Z7), Supabase deposu, Claude ajanı | 12 / 12 geçti |
+| Birim testleri (`tests/core.test.mts`) | Şema doğrulama, normalize etme, servis akışı (Z3–Z7), Supabase deposu, Claude ajanı | geçti |
 | Altın set (`tests/golden.json`, `tests/golden.test.mts`) | 10 niyetin doğru işlem (oluştur / güncelle / sil / taşı) ve doğru kutu türüne dönüşmesi; her sonucun şemaya ve ızgaraya uyması | 10 / 10 niyet doğru (kural motoru) |
 | Şema ve güvenlik | `javascript:` bağlantı reddi, çakışma çözümü, ızgara sınırları, Türkiye saatiyle tarih | geçti |
 | LLM katmanı | Bozuk / düz metin / katalog dışı çıktının reddi; Gemini isteğinin `temperature: 0` ve sabit modelle gitmesi; zaman aşımı ve 429'da yedeğe düşme | geçti (sahte ağ ile) |
+| Şablonlar (`tests/templates.test.mts`) | Üç şablonun şemaya uyması, kutuların çakışmaması ve ızgarada kalması, grafik/özet/formun gerçekten tabloya bağlı olması; sohbetten tanınma ("Kafede kurabiye yedim" şablon açmaz); önizleme + Evet; şablon üzerinde limit ve yeni sütun | geçti |
+| A2UI (`tests/a2ui.test.mts`) | v1.0 zarfı, `root` kökü, verinin `@path` ile bağlanması; üç şablonda dışa aktar → geri oku sonucunun birebir aynı olması (JSONL dahil); yanlış sürüm, yabancı katalog, katalog dışı bileşen, `javascript:` bağlantı ve kırık tablo bağının reddi; katalogun A2UI 1.0 kurallarına uyması ve yayındaki dosyayla aynı olması | geçti |
+| Paylaşım (`tests/share.test.mts`) | Bağlantının yalnızca tuvali döndürmesi (sohbet, geçmiş, kimlik yok); kapatınca geçersiz olması, tekrar açınca yeni jeton; geçersiz jetonların depoya hiç sorulmaması; Supabase RPC çağrısı | geçti |
 | Uçtan uca (`e2e/odev.py`) | Z1–Z9'un tamamı gerçek tarayıcıda: giriş, boş tuval, 4 kutu, bir Hayır, taşıma, boyutlandırma, iyileştirme, silme, yenileme sonrası kalıcılık, bozuk isteğe 400 | geçti |
+| Uçtan uca (`e2e/yol_haritasi.py`) | Şablon kartı → 6 kutulu önizleme → Evet; Paylaş → bağlantı; A2UI dosyasını indirip okuma; oturumsuz tarayıcıda salt okunur görünüm (düzenleme araçları ve sohbet yok); paylaşımı kapatınca 404 | geçti |
 | Snapshot (`e2e/snapshot.py`) | Sabit saat ve sabit hava verisiyle aynı 4 kutulu tuvalin piksel piksel aynı çizilmesi (eşik %0,5). İlk çalıştırma `e2e/baseline/tuval.png` referansını üretir, sonrakiler ona karşı karşılaştırır; CI'da iki kez çalışır. | geçti (ardışık çalıştırmalarda fark %0) |
-| Toplam | `npm test` | 18 / 18 |
+| Toplam | `npm test` | 29 / 29 |
 
 Her push'ta GitHub Actions hepsini çalıştırır ve ekran görüntülerini **Artifacts → ekran-goruntuleri** altına yükler. Altın setin gerçek LLM sonucu anahtar gerektirdiği için CI'da çalışmaz; `npm run golden:llm` bir sonuç tablosu basar.
 
@@ -225,10 +280,13 @@ Barındırma Vercel Hobby ve Supabase Free katmanlarında ücretsizdir.
 
 ## Yol haritası
 
-- [ ] Sektöre özel başlangıç şablonları (kafe, klinik, öğrenci kulübü)
-- [ ] Spec biçimini A2UI ile uyumlu hâle getirmek
-- [ ] Tuvali salt okunur bir bağlantıyla paylaşmak
-- [ ] 3–5 gerçek işletmeyle saha denemesi
+- [x] Sektöre özel başlangıç şablonları (kafe, klinik, öğrenci kulübü)
+- [x] Spec biçimini A2UI ile uyumlu hâle getirmek (dışa ve içe aktarma, özel katalog)
+- [x] Tuvali salt okunur bir bağlantıyla paylaşmak
+- [x] İş modeli ve kullanım senaryoları ([docs/is-modeli.md](docs/is-modeli.md))
+- [ ] 3–5 gerçek işletmeyle saha denemesi (varsayım kaydındaki eşiklerle)
+- [ ] A2UI içe aktarmayı arayüze eklemek (dosyadan tuval kurma, önizleme ve onayla)
+- [ ] Kasa / POS verisini tabloya otomatik almak
 
 ---
 

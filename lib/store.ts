@@ -12,6 +12,8 @@ export interface Store {
   createUser(u: Omit<StoredUser, "id" | "createdAt">): Promise<StoredUser>;
   getCanvas(userId: string): Promise<CanvasState>;
   saveCanvas(state: CanvasState): Promise<void>;
+  /** Paylaşım jetonuyla tuvali bulur (salt okunur sayfa için). */
+  findCanvasByShare(token: string): Promise<CanvasState | null>;
 }
 
 // Aynı kullanıcı için eşzamanlı yazmaları sıraya koy (çift tıklama vb.).
@@ -52,4 +54,5 @@ export const store: Store = {
   createUser: (u) => cur().createUser(u),
   getCanvas: (id) => cur().getCanvas(id),
   saveCanvas: (s) => cur().saveCanvas(s),
+  findCanvasByShare: (t) => cur().findCanvasByShare(t),
 };

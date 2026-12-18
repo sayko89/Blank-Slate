@@ -63,6 +63,9 @@ export class SupabaseStore implements Store {
     return state ?? freshCanvas(userId);
   }
 
+  async findCanvasByShare(token: string): Promise<CanvasState | null> {
+    return (await this.rpc<CanvasState | null>("bs_canvas_by_share", { p_token: token })) ?? null;
+  }
   async saveCanvas(state: CanvasState) {
     await this.rpc<null>("bs_save_canvas", { p_user_id: state.userId, p_state: { ...state, updatedAt: new Date().toISOString() } });
   }

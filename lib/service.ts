@@ -7,6 +7,7 @@ import type { Agent } from "./agent/types";
 import { gapSuggestions } from "./agent/suggest";
 import { primaryType } from "./agent/profile";
 import { MAX_LOG, MAX_MESSAGES, MAX_VERSIONS, type CanvasState, type ChatMessage, type Proposal } from "./types";
+import { matchTemplate, type Template } from "./templates";
 
 const now = () => new Date().toISOString();
 export const maxProposals = (s: CanvasState) => [0, 1, 3][s.profile.suggestionLevel];
@@ -74,6 +75,17 @@ export async function getState(userId: string) {
 const YES = /^(evet|olur|tamam|kabul|ekle|ekleyelim|ekleyebilirsin|yap)(,?\s*(lütfen|ekle|olsun|ekleyelim|yap))?[.!\s]*$/i;
 const NO = /^(hayır|hayir|gerek yok|istemem|istemiyorum|geç|gec|vazgeç|olmasın)(,?\s*(teşekkürler|sağ ol|gerek yok))?[.!\s]*$/i;
 
+/** Şablon, ajan çıktısıyla aynı biçime çevrilir; tuval doluysa kutular mevcut olanların altına yerleşir. */
+function templateOutput(t: Template, spec: CanvasSpec) {
+  const bottom = Math.max(0, ...spec.components.map((c) => (c.layout ? c.layout.y + c.layout.h : 0)));
+  const ops = t.build().map((op) => (op.op === "add" && op.layout ? { ...op, layout: { ...op.layout, y: (op.layout.y ?? 0) + bottom } } : op));
+  return {
+    reply: `${t.name} şablonunu hazırladım: ${t.blurb.toLocaleLowerCase("tr-TR")}. Örnek verileri kendi bilgilerinle değiştirebilir, istemediğin kutuyu silebilirsin.`,
+    changes: ops.map((op) => ({ op, reason: "" })),
+    proposals: [],
+  };
+}
+
 export async function chat(userId: string, message: string, agent: Agent = getAgent()) {
   return withLock(userId, async () => {
     const state = await store.getCanvas(userId);
@@ -91,8 +103,9 @@ export async function chat(userId: string, message: string, agent: Agent = getAg
     }
 
     let out;
+    const tpl = matchTemplate(text);
     try {
-      out = await agent.run({
+      out = tpl ? templateOutput(tpl, state.spec) : await agent.run({
         spec: state.spec,
         message: text,
         history: state.messages.slice(0, -1),
@@ -235,6 +248,38 @@ export async function setSuggestionLevel(userId: string, level: 0 | 1 | 2) {
   });
 }
 
+// ---------------------------------------------------------------- salt okunur paylaşım
+
+export const SHARE_TOKEN = /^[A-Za-z0-9_-]{22,64}$/;
+
+function shareToken() {
+  const b = new Uint8Array(18); // 144 bit: tahmin edilemez
+  globalThis.crypto.getRandomValues(b);
+  let s = "";
+  for (const x of b) s += String.fromCharCode(x);
+  return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+
+/** Paylaşımı açar (varsa aynı bağlantıyı korur) ya da kapatır. Kapatınca eski bağlantı hemen çalışmaz olur. */
+export async function setShare(userId: string, on: boolean) {
+  return withLock(userId, async () => {
+    const state = await store.getCanvas(userId);
+    if (on && !state.share) state.share = { token: shareToken(), createdAt: new Date().toISOString() };
+    if (!on) state.share = null;
+    state.log.push({ id: newId("l"), at: now(), actor: "user", text: on ? "Tuval salt okunur bağlantıyla paylaşıldı" : "Paylaşım bağlantısı kapatıldı" });
+    await store.saveCanvas(state);
+    return state;
+  });
+}
+
+/** Paylaşılan tuvalin yalnızca görünür kısmı: sohbet, geçmiş, öneriler ve kimlik bilgisi dışarı çıkmaz. */
+export async function getShared(token: string) {
+  if (!SHARE_TOKEN.test(token)) return null;
+  const st = await store.findCanvasByShare(token);
+  if (!st || st.share?.token !== token) return null;
+  return { spec: ensureLayouts(st.spec), updatedAt: st.updatedAt };
+}
+
 export function publicState(state: CanvasState) {
   // Sürüm geçmişinin içindeki tam spec'leri istemciye gönderme; liste yeter.
   return {
@@ -245,6 +290,7 @@ export function publicState(state: CanvasState) {
     profile: state.profile,
     versions: state.versions.map(({ id, at, reason, actor }) => ({ id, at, reason, actor })),
     mode: agentMode(),
+    share: state.share?.token ?? null,
   };
 }
 export type PublicState = ReturnType<typeof publicState>;

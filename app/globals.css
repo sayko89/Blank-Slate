@@ -588,3 +588,38 @@ button { cursor: pointer; }
   .box, .board-shadow { transition: none; }
   .box.is-preview { animation: none; }
 }
+
+/* Sektör şablonları (boş tuval) */
+.templates { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; width: min(100%, 640px); margin: 18px auto 4px; }
+.templates-label { grid-column: 1 / -1; font-size: 13px; color: var(--ink-faint); text-align: center; }
+.template { display: grid; gap: 4px; padding: 12px 14px; text-align: left; border: 1px solid var(--line, #d9d4c7); border-radius: 8px; background: rgba(255,255,255,.65); cursor: pointer; font: inherit; color: inherit; }
+.template b { font-size: 15px; }
+.template span { font-size: 12.5px; line-height: 1.35; color: var(--ink-soft, #555); }
+.template:hover:not(:disabled) { border-color: var(--leaf); background: #fff; }
+.template:focus-visible { outline: 2px solid var(--leaf); outline-offset: 2px; }
+@media (max-width: 640px) { .templates { grid-template-columns: 1fr; } }
+
+/* Paylaş paneli */
+.share { position: relative; }
+.share-panel { position: absolute; right: 0; top: calc(100% + 8px); z-index: 60; width: min(380px, 92vw); display: grid; gap: 14px; padding: 16px; background: #fff; border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 12px 32px rgba(20, 24, 33, .16); }
+.share-panel section { display: grid; gap: 8px; }
+.share-panel section + section { border-top: 1px solid var(--line); padding-top: 14px; }
+.share-panel h3 { margin: 0; font-size: 14px; }
+.share-panel p { margin: 0; font-size: 13px; line-height: 1.45; color: var(--ink-soft); }
+.share-panel a { color: inherit; }
+.share-row { display: flex; gap: 6px; }
+.share-row input { flex: 1; min-width: 0; font: inherit; font-size: 12.5px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: #f8f7f3; }
+.share-panel .btn { justify-self: start; }
+
+/* Salt okunur paylaşım sayfası */
+.shared { min-height: 100vh; display: flex; flex-direction: column; }
+.shared .brand { color: inherit; text-decoration: none; }
+.shared .pill { font-size: 12px; border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; color: var(--ink-soft); }
+.shared-meta { font-size: 12.5px; color: var(--ink-faint); }
+.shared-main { flex: 1; padding: 24px clamp(12px, 4vw, 56px) 48px; }
+.box-grip.is-static { cursor: default; }
+@media (max-width: 640px) { .shared-meta { display: none; } }
+
+/* Salt okunur ızgara: ekleme ve düzenleme denetimleri gizli */
+.board.is-readonly .add-line, .board.is-readonly .add-col, .board.is-readonly tfoot, .board.is-readonly .row-del { display: none; }
+.share-row input { text-overflow: ellipsis; }

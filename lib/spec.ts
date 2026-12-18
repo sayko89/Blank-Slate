@@ -51,7 +51,7 @@ export type CanvasComponent = {
 
 /** Her türün varsayılan ve en küçük boyutu (sütun × satır). */
 export const SIZES: Record<ComponentType, { w: number; h: number; minW: number; minH: number }> = {
-  heading: { w: 12, h: 1, minW: 3, minH: 1 },
+  heading: { w: 12, h: 2, minW: 3, minH: 1 },
   text: { w: 6, h: 3, minW: 2, minH: 1 },
   note: { w: 4, h: 2, minW: 2, minH: 1 },
   checklist: { w: 4, h: 5, minW: 3, minH: 2 },

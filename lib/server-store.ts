@@ -17,7 +17,7 @@ if (!hasStore()) {
     const missing = async (): Promise<never> => {
       throw new Error("Vercel'de SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY ve BLANK_STATE_DB_SECRET ortam değişkenleri tanımlanmalı.");
     };
-    setStore({ findUserByEmail: missing, findUserById: missing, createUser: missing, getCanvas: missing, saveCanvas: missing });
+    setStore({ findUserByEmail: missing, findUserById: missing, createUser: missing, getCanvas: missing, saveCanvas: missing, findCanvasByShare: missing });
   } else {
     setStore(new FileStore());
   }
